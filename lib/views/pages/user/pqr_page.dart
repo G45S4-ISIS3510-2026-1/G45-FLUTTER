@@ -382,6 +382,8 @@ class _PqrPageState extends State<PqrPage> {
                                   'has_session': selectedSessionIndex != null
                                       ? 1
                                       : 0,
+                                  'description_length':
+                                      descriptionController.text.length,
                                 });
 
                             //----------------------------------
@@ -410,7 +412,10 @@ class _PqrPageState extends State<PqrPage> {
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(vm.errorMessage ?? "Sin conexión o error de red"),
+                                content: Text(
+                                  vm.errorMessage ??
+                                      "Sin conexión o error de red",
+                                ),
                               ),
                             );
                           }
