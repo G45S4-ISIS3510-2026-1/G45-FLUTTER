@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/data/notifiers.dart';
 import 'package:g45_flutter/services/conection_service.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/tutor_viewmodel.dart';
 import 'package:g45_flutter/widgets/session_card_widget.dart';
 import 'package:g45_flutter/widgets/tutor/tutor_card_small.dart';

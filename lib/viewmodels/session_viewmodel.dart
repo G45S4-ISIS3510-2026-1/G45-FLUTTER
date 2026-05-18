@@ -14,6 +14,7 @@ class SessionViewModel extends ChangeNotifier {
 
   List<Session> studentSessions = [];
   List<Session> tutorSessions = [];
+  List<Session> previousSessions = [];
   Session? session;
   bool isLoading = false;
   String? errorMessage;
@@ -97,13 +98,19 @@ class SessionViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> loadSessionsFromCache(String key, {required bool isStudent}) async {
+  Future<void> loadSessionsFromCache(
+    String key, {
+    required bool isStudent,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final List<String>? jsonList = prefs.getStringList(key);
 
       if (jsonList == null || jsonList.isEmpty) {
-        if (isStudent) studentSessions = []; else tutorSessions = [];
+        if (isStudent)
+          studentSessions = [];
+        else
+          tutorSessions = [];
         return;
       }
 
@@ -122,7 +129,39 @@ class SessionViewModel extends ChangeNotifier {
       }
     } catch (e) {
       print("Error procesando caché: $e");
-      if (isStudent) studentSessions = []; else tutorSessions = [];
+      if (isStudent)
+        studentSessions = [];
+      else
+        tutorSessions = [];
     }
+  }
+
+  Future<void> loadPreviousSessions(String userId) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    if (ConnectionService().hasConnection) {
+      try {
+        final fetched = await repository.getPreviousSessions(userId);
+
+        previousSessions = fetched;
+
+        await saveSessionsCache('previous_sessions', previousSessions);
+      } catch (e) {
+        print("Error en servidor, cayendo a caché: $e");
+
+        await loadSessionsFromCache('previous_sessions', isStudent: true);
+
+        previousSessions = studentSessions;
+      }
+    } else {
+      await loadSessionsFromCache('previous_sessions', isStudent: true);
+
+      previousSessions = studentSessions;
+    }
+
+    isLoading = false;
+    notifyListeners();
   }
 }

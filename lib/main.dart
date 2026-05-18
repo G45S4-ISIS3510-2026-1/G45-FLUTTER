@@ -11,7 +11,7 @@ import 'package:g45_flutter/viewmodels/reservation_detail_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/reservation_gateway_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/skills_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/tutor_viewmodel.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/become_tutor_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/theme_viewmodel.dart';
 import 'package:g45_flutter/services/light_sensor_service.dart';
