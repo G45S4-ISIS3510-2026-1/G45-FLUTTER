@@ -4,8 +4,9 @@ import 'package:g45_flutter/core/theme.dart';
 import 'package:g45_flutter/firebase_options.dart';
 import 'package:g45_flutter/repositories/user_repository.dart';
 import 'package:g45_flutter/viewmodels/agenda_viewmodel.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/pqr_viewmodel.dart';
+import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/services/recent_viewed.dart';
 import 'package:g45_flutter/viewmodels/reservation_detail_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/reservation_gateway_viewmodel.dart';
@@ -38,6 +39,7 @@ void main() async {
   }
 
   await RecentViewedService().init();
+  ConnectionService().initialize();
   runApp(const MyApp());
 }
 

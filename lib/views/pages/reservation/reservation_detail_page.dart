@@ -6,7 +6,7 @@ import 'package:g45_flutter/widgets/gradient_background.dart';
 import 'package:g45_flutter/widgets/qr_code_widget.dart';
 import 'package:g45_flutter/widgets/session_card_widget.dart';
 import 'package:g45_flutter/widgets/simple_user_card_widget.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 
 class ReservationDetailPage extends StatefulWidget {
   const ReservationDetailPage({super.key, required this.session});
