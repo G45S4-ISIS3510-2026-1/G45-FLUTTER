@@ -3,13 +3,13 @@ import 'package:g45_flutter/models/user.dart';
 import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/views/pages/user/pqr_page.dart';
+import 'package:g45_flutter/views/pages/user/reviews_history_page.dart';
 import 'package:g45_flutter/widgets/profile/profile_extra_info.dart';
 import 'package:g45_flutter/widgets/profile/profile_header.dart';
 import 'package:g45_flutter/widgets/profile/profile_options.dart';
 import 'package:g45_flutter/widgets/profile/profile_stats.dart';
 import 'package:provider/provider.dart';
 import 'package:g45_flutter/views/pages/user/reservation_history_page.dart';
-import 'package:g45_flutter/views/pages/user/reviews_page.dart';
 import 'package:g45_flutter/views/pages/user/favorites_page.dart';
 import 'package:g45_flutter/views/pages/tutor/become_tutor.dart';
 import 'package:g45_flutter/views/pages/user/pqr_history_page.dart';
@@ -163,7 +163,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 onReviewsTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ReviewsPage()),
+                    MaterialPageRoute(
+                      builder: (_) => const ReviewsHistoryPage(),
+                    ),
                   );
                 },
                 onFavoritesTap: () {

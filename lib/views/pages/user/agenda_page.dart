@@ -11,6 +11,7 @@ import 'package:g45_flutter/widgets/date_card_widget.dart';
 import 'package:g45_flutter/widgets/gradient_background.dart';
 import 'package:g45_flutter/widgets/session_card_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:g45_flutter/services/analytics_service.dart';
 
 class AgendaPage extends StatefulWidget {
   const AgendaPage({super.key});
@@ -25,19 +26,38 @@ class _AgendaPageState extends State<AgendaPage> {
   bool _isOffline = false;
   StreamSubscription<bool>? _connSub;
   Future<Map<String, dynamic>?>? _funnelFuture;
+  DateTime? agendaStartTime;
 
   static const _months = [
-    'Enero','Febrero','Marzo','Abril','Mayo','Junio',
-    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre',
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
   ];
 
   static const _dayFull = [
-    'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo',
+    'Lunes',
+    'Martes',
+    'Miércoles',
+    'Jueves',
+    'Viernes',
+    'Sábado',
+    'Domingo',
   ];
 
   @override
   void initState() {
     super.initState();
+
+    agendaStartTime = DateTime.now();
 
     final today = DateTime.now();
     _selectedDate = DateTime(today.year, today.month, today.day);
@@ -72,8 +92,15 @@ class _AgendaPageState extends State<AgendaPage> {
 
   @override
   void dispose() {
+    final secondsSpent = DateTime.now().difference(agendaStartTime!).inSeconds;
+
+    AnalyticsService.instance.logEvent("time_spent_agenda", {
+      "seconds": secondsSpent,
+    });
+
     selectedPageNotifier.removeListener(onTabChanged);
     _connSub?.cancel();
+
     super.dispose();
   }
 
@@ -113,12 +140,14 @@ class _AgendaPageState extends State<AgendaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               // 🔹 BANNER OFFLINE — vista protegida ante eventual connectivity
               if (_isOffline)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   color: Colors.orange.shade700,
                   child: const Row(
                     children: [
@@ -183,16 +212,26 @@ class _AgendaPageState extends State<AgendaPage> {
                     Row(
                       children: [
                         IconButton(
-                          icon: Icon(Icons.chevron_left,
-                              color: colors.onSurfaceVariant),
-                          onPressed: () => setState(() =>
-                              _weekStart = _weekStart.subtract(const Duration(days: 7))),
+                          icon: Icon(
+                            Icons.chevron_left,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          onPressed: () => setState(
+                            () => _weekStart = _weekStart.subtract(
+                              const Duration(days: 7),
+                            ),
+                          ),
                         ),
                         IconButton(
-                          icon: Icon(Icons.chevron_right,
-                              color: colors.onSurfaceVariant),
-                          onPressed: () => setState(() =>
-                              _weekStart = _weekStart.add(const Duration(days: 7))),
+                          icon: Icon(
+                            Icons.chevron_right,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          onPressed: () => setState(
+                            () => _weekStart = _weekStart.add(
+                              const Duration(days: 7),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -211,8 +250,7 @@ class _AgendaPageState extends State<AgendaPage> {
                       child: DateCardWidget(
                         date: date,
                         selectedDate: _selectedDate,
-                        onSelected: (d) =>
-                            setState(() => _selectedDate = d),
+                        onSelected: (d) => setState(() => _selectedDate = d),
                       ),
                     );
                   }).toList(),
@@ -249,9 +287,7 @@ class _AgendaPageState extends State<AgendaPage> {
 
               const SizedBox(height: 8),
 
-              Expanded(
-                child: _buildList(viewModel, filtered, userId),
-              ),
+              Expanded(child: _buildList(viewModel, filtered, userId)),
             ],
           ),
         ),
@@ -283,10 +319,10 @@ class _AgendaPageState extends State<AgendaPage> {
   }
 
   Widget _buildList(
-      AgendaViewModel viewModel,
-      List<Session> filtered,
-      String userId,
-      ) {
+    AgendaViewModel viewModel,
+    List<Session> filtered,
+    String userId,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     if (viewModel.isLoading) {
@@ -315,10 +351,7 @@ class _AgendaPageState extends State<AgendaPage> {
             const SizedBox(height: 16),
             Text(
               'No hay sesiones para este día',
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 16,
-              ),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 16),
             ),
           ],
         ),
@@ -338,8 +371,7 @@ class _AgendaPageState extends State<AgendaPage> {
               await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      ReservationDetailPage(session: session),
+                  builder: (_) => ReservationDetailPage(session: session),
                 ),
               );
               // Al volver del detalle, refresca el embudo (la lista ya está
@@ -351,6 +383,7 @@ class _AgendaPageState extends State<AgendaPage> {
                 setState(() => _funnelFuture = vm.loadFunnelStats(uid));
               }
             },
+
             child: SessionCardWidget(
               session: session,
               isTutor: session.tutorId == userId,
