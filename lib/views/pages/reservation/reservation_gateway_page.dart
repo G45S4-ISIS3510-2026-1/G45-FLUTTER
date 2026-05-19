@@ -75,9 +75,9 @@ class _ReservationGatewayPageState extends State<ReservationGatewayPage> {
         for (var t in timesList) {
           if (t is String && t.length >= 16) {
             try {
-              DateTime parsed = DateTime.parse(t);
-              int hour = parsed.toUtc().hour;
-              int minute = parsed.toUtc().minute;
+              DateTime parsed = DateTime.parse(t).toLocal();
+              int hour = parsed.hour;
+              int minute = parsed.minute;
               String ampm = hour >= 12 ? 'PM' : 'AM';
               int displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
               String timeformatted =
