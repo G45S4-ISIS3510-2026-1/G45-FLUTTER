@@ -5,7 +5,7 @@ import 'package:g45_flutter/models/skills.dart';
 import 'package:g45_flutter/models/tutor_summary.dart';
 import 'package:g45_flutter/models/user.dart';
 import 'package:g45_flutter/repositories/user_repository.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/reservation_gateway_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/skills_viewmodel.dart';
 import 'package:g45_flutter/views/pages/reservation/reservation_detail_page.dart';

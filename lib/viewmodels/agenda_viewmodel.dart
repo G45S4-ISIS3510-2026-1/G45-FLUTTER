@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/config/api_config.dart';
 import 'package:g45_flutter/models/session.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 

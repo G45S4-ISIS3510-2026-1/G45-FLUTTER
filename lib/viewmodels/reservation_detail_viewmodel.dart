@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:g45_flutter/models/user.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/repositories/user_repository.dart';
+import 'package:g45_flutter/services/analytics_service.dart';
+import 'package:g45_flutter/viewmodels/session.dart';
 
 import '../models/session.dart';
 
@@ -44,8 +46,13 @@ class ReservationDetailViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _student = await _userRepo.getUserById(studentId);
-      _tutor = await _userRepo.getUserById(tutorId);
+      // Cargas en paralelo con Future.wait para no bloquear el UI thread.
+      final results = await Future.wait([
+        _userRepo.getUserById(studentId),
+        _userRepo.getUserById(tutorId),
+      ]);
+      _student = results[0];
+      _tutor = results[1];
     } catch (e) {
       _errorMessage = "Error cargando participantes: $e";
     } finally {
@@ -61,6 +68,18 @@ class ReservationDetailViewModel extends ChangeNotifier {
 
     try {
       _updatedSession = await _sessionRepo.cancelSession(session, participantId);
+      // Propaga el nuevo estado al singleton para que Home y Agenda se
+      // actualicen sin necesidad de re-fetch al volver.
+      if (_updatedSession != null) {
+        SessionViewModel.instance.applySessionUpdate(_updatedSession!);
+      }
+      // BQ Embudo de reservas — evento cliente
+      AnalyticsService.instance.logEvent('session_cancelled', {
+        'tutor_id': session.tutorId,
+        'student_id': session.studentId,
+        'session_id': session.id ?? '',
+        'cancelled_by': participantId,
+      });
     } catch (e) {
       _errorMessage = "Error cancelando sesión: $e";
     } finally {
@@ -76,6 +95,18 @@ class ReservationDetailViewModel extends ChangeNotifier {
 
     try {
       _updatedSession = await _sessionRepo.confirmSession(session, participantId, verifCode);
+      // Propaga el nuevo estado al singleton para que Home y Agenda se
+      // actualicen sin necesidad de re-fetch al volver.
+      if (_updatedSession != null) {
+        SessionViewModel.instance.applySessionUpdate(_updatedSession!);
+      }
+      // BQ Embudo de reservas — evento cliente
+      AnalyticsService.instance.logEvent('session_confirmed', {
+        'tutor_id': session.tutorId,
+        'student_id': session.studentId,
+        'session_id': session.id ?? '',
+        'confirmed_by': participantId,
+      });
     } catch (e) {
       _errorMessage = "Error confirmando sesión: $e";
     } finally {

@@ -1,7 +1,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/review_viewmodel.dart';
 import 'package:g45_flutter/widgets/tutor/tutor_review_card.dart';
 import 'package:provider/provider.dart';

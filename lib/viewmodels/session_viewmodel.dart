@@ -87,6 +87,31 @@ class SessionViewModel extends ChangeNotifier {
     }
   }
 
+  // Reemplaza una sesión por ID en cualquiera de las dos listas (status updates).
+  // Lo usan ReservationDetailViewModel tras confirmar/cancelar para que la
+  // agenda y el home reflejen el nuevo estado sin re-fetch.
+  void applySessionUpdate(Session updated) {
+    final sIdx = studentSessions.indexWhere((s) => s.id == updated.id);
+    if (sIdx >= 0) studentSessions[sIdx] = updated;
+    final tIdx = tutorSessions.indexWhere((s) => s.id == updated.id);
+    if (tIdx >= 0) tutorSessions[tIdx] = updated;
+    notifyListeners();
+  }
+
+  // Inserta una sesión recién creada en la(s) lista(s) que correspondan al
+  // usuario actual. Lo usa ReservationGatewayViewModel tras crear.
+  void addNewSession(Session created, String currentUserId) {
+    if (created.studentId == currentUserId &&
+        studentSessions.indexWhere((s) => s.id == created.id) < 0) {
+      studentSessions.add(created);
+    }
+    if (created.tutorId == currentUserId &&
+        tutorSessions.indexWhere((s) => s.id == created.id) < 0) {
+      tutorSessions.add(created);
+    }
+    notifyListeners();
+  }
+
   Future<void> saveSessionsCache(String key, List<Session> sessions) async {
     try {
       final prefs = await SharedPreferences.getInstance();

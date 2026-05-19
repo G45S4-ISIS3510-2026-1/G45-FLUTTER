@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/viewmodels/become_tutor_viewmodel.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:provider/provider.dart';
 import '../../../models/skills.dart';
 import 'package:g45_flutter/services/conection_service.dart';

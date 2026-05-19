@@ -5,7 +5,7 @@ import 'package:g45_flutter/data/notifiers.dart';
 import 'package:g45_flutter/models/session.dart';
 import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/viewmodels/agenda_viewmodel.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/views/pages/reservation/reservation_detail_page.dart';
 import 'package:g45_flutter/widgets/date_card_widget.dart';
 import 'package:g45_flutter/widgets/gradient_background.dart';
