@@ -59,13 +59,15 @@ class SessionRepository {
       if (resp.statusCode == 200) {
         final List data = jsonDecode(resp.body);
         final sessions = data.map((json) => Session.fromJson(json)).toList();
-        
+
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString("agenda_student_$studentId", jsonEncode(data));
-        
+
         return sessions;
       }
-      throw Exception("Error obteniendo sesiones por estudiante: ${resp.statusCode}");
+      throw Exception(
+        "Error obteniendo sesiones por estudiante: ${resp.statusCode}",
+      );
     } catch (e) {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getString("agenda_student_$studentId");
@@ -86,13 +88,15 @@ class SessionRepository {
       if (resp.statusCode == 200) {
         final List data = jsonDecode(resp.body);
         final sessions = data.map((json) => Session.fromJson(json)).toList();
-        
+
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString("agenda_tutor_$tutorId", jsonEncode(data));
-        
+
         return sessions;
       }
-      throw Exception("Error obteniendo sesiones por tutor: ${resp.statusCode}");
+      throw Exception(
+        "Error obteniendo sesiones por tutor: ${resp.statusCode}",
+      );
     } catch (e) {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getString("agenda_tutor_$tutorId");
@@ -117,7 +121,11 @@ class SessionRepository {
   }
 
   // UPDATE? confirmSession
-  Future<Session> confirmSession(Session session, String participantId, String verifCode) async {
+  Future<Session> confirmSession(
+    Session session,
+    String participantId,
+    String verifCode,
+  ) async {
     final url = Uri.parse(
       "$baseUrl/${session.id}/$participantId/confirm?verif_code=$verifCode",
     );
@@ -128,5 +136,29 @@ class SessionRepository {
     }
 
     return Session.fromJson(jsonDecode(resp.body));
+  }
+
+  // GET previous sessions (history)
+  Future<List<Session>> getPreviousSessions(String userId) async {
+    final url = Uri.parse("$baseUrl/previous/$userId");
+
+    print("LLAMANDO PREVIOUS SESSIONS:");
+    print(url);
+
+    final resp = await http.get(url);
+
+    print("STATUS:");
+    print(resp.statusCode);
+
+    print("BODY:");
+    print(resp.body);
+
+    if (resp.statusCode == 200) {
+      final List data = jsonDecode(resp.body);
+
+      return data.map((json) => Session.fromJson(json)).toList();
+    }
+
+    throw Exception("Error obteniendo sesiones previas: ${resp.statusCode}");
   }
 }
