@@ -22,7 +22,7 @@ class ProfileOptions extends StatelessWidget {
         _option("Historial de Reservas", onReservationsTap),
         _option("Reseñas", onReviewsTap),
         _option("Tutores Favoritos", onFavoritesTap),
-        _option("PQR / Reportes", onPqrTap), 
+        _option("Historial de PQR", onPqrTap), 
       ],
     );
   }

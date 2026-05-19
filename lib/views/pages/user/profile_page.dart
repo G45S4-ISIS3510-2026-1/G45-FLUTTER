@@ -12,6 +12,7 @@ import 'package:g45_flutter/views/pages/user/reservation_history_page.dart';
 import 'package:g45_flutter/views/pages/user/reviews_page.dart';
 import 'package:g45_flutter/views/pages/user/favorites_page.dart';
 import 'package:g45_flutter/views/pages/tutor/become_tutor.dart';
+import 'package:g45_flutter/views/pages/user/pqr_history_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -63,10 +64,44 @@ class _ProfilePageState extends State<ProfilePage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              ProfileHeader(user: user!),
+              Stack(
+                children: [
+                  ProfileHeader(user: user!),
+
+                  Positioned(
+                    top: 10,
+                    right: 20,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
+
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const PqrPage()),
+                        );
+                      },
+
+                      icon: const Icon(Icons.help_outline, size: 28),
+
+                      label: const Text(
+                        "PQR",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               if (user!.isTutoring)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -76,7 +111,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         foregroundColor: colorScheme.onTertiary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       child: const Text("Ver agenda de tutor"),
                     ),
@@ -84,7 +120,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 )
               else
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -92,7 +131,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         ConnectionService().checkAndExecute(context, () async {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const BecomeTutor()),
+                            MaterialPageRoute(
+                              builder: (_) => const BecomeTutor(),
+                            ),
                           );
                         });
                       },
@@ -101,7 +142,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         foregroundColor: colorScheme.onTertiary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       child: const Text("Conviertete en tutor!"),
                     ),
@@ -129,10 +171,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     context,
                     MaterialPageRoute(builder: (_) => const FavoritesPage()),
                   );
-                }, onPqrTap: () {
+                },
+                onPqrTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PqrPage()),
+                    MaterialPageRoute(builder: (_) => const PqrHistoryPage()),
                   );
                 },
               ),
@@ -145,7 +188,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     });
                   },
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: colorScheme.error),
+                    backgroundColor: colorScheme.error,
+                  ),
                   child: const Text("Cerrar Sesión"),
                 ),
               ),

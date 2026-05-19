@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/models/session.dart';
 import 'package:g45_flutter/viewmodels/auth.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 
 class AgendaViewModel extends ChangeNotifier {
   final SessionViewModel _sessionVM = SessionViewModel.instance;
