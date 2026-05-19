@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/views/widget_tree.dart';
 import '../../repositories/skills_repository.dart';
 import '../../models/user.dart' as u;

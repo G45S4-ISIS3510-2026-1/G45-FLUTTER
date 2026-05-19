@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/services/analytics_service.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 
 import '../models/session.dart';
 

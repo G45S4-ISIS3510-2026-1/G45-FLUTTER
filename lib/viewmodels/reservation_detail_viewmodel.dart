@@ -3,7 +3,7 @@ import 'package:g45_flutter/models/user.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/repositories/user_repository.dart';
 import 'package:g45_flutter/services/analytics_service.dart';
-import 'package:g45_flutter/viewmodels/session.dart';
+import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
 
 import '../models/session.dart';
 
