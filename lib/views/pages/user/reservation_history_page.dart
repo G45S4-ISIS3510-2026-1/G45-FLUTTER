@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:g45_flutter/services/analytics_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:g45_flutter/viewmodels/auth.dart';
@@ -10,21 +11,15 @@ class ReservationHistoryPage extends StatefulWidget {
   const ReservationHistoryPage({super.key});
 
   @override
-  State<ReservationHistoryPage> createState() =>
-      _ReservationHistoryPageState();
+  State<ReservationHistoryPage> createState() => _ReservationHistoryPageState();
 }
 
-class _ReservationHistoryPageState
-    extends State<ReservationHistoryPage> {
-
+class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
   bool isTutor = false;
+  DateTime? historyStartTime;
 
-  Future<List<QueryDocumentSnapshot>> _loadSessions(
-    String userId,
-  ) async {
-
-    final field =
-        isTutor ? "tutor.id" : "student.id";
+  Future<List<QueryDocumentSnapshot>> _loadSessions(String userId) async {
+    final field = isTutor ? "tutor.id" : "student.id";
 
     print("FIELD:");
     print(field);
@@ -32,11 +27,10 @@ class _ReservationHistoryPageState
     print("USER ID:");
     print(userId);
 
-    final snapshot =
-        await FirebaseFirestore.instance
-            .collection("sessions")
-            .where(field, isEqualTo: userId)
-            .get();
+    final snapshot = await FirebaseFirestore.instance
+        .collection("sessions")
+        .where(field, isEqualTo: userId)
+        .get();
 
     print("DOCS FOUND:");
     print(snapshot.docs.length);
@@ -44,20 +38,37 @@ class _ReservationHistoryPageState
     return snapshot.docs;
   }
 
+  //-------------------------------------
+  // Init
+  //-------------------------------------
+  @override
+  void initState() {
+    super.initState();
+
+    historyStartTime = DateTime.now();
+  }
+  //-------------------------------------
+  // Dispose
+  //------------------------------------- 
+  @override
+  void dispose() {
+    final secondsSpent = DateTime.now().difference(historyStartTime!).inSeconds;
+
+    AnalyticsService.instance.logEvent("time_spent_history", {
+      "seconds": secondsSpent,
+    });
+
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-
-    final authVM =
-        Provider.of<AuthViewModel>(context);
+    final authVM = Provider.of<AuthViewModel>(context);
 
     final user = authVM.userCache;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(
-          child: Text("No user"),
-        ),
-      );
+      return const Scaffold(body: Center(child: Text("No user")));
     }
 
     return Scaffold(
@@ -67,9 +78,7 @@ class _ReservationHistoryPageState
         backgroundColor: const Color(0xFF11183C),
         elevation: 0,
 
-        iconTheme: const IconThemeData(
-          color: Colors.white,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
 
         title: const Text(
           "Reservas",
@@ -83,18 +92,13 @@ class _ReservationHistoryPageState
 
       body: Column(
         children: [
-
           const SizedBox(height: 10),
 
           Padding(
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 20,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
 
             child: Row(
               children: [
-
                 Expanded(
                   child: GestureDetector(
                     onTap: () {
@@ -104,18 +108,14 @@ class _ReservationHistoryPageState
                     },
 
                     child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(
-                        vertical: 14,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
 
                       decoration: BoxDecoration(
                         color: !isTutor
                             ? const Color(0xFFF2C300)
                             : const Color(0xFF4B57A5),
 
-                        borderRadius:
-                            BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(20),
                       ),
 
                       child: Center(
@@ -123,12 +123,9 @@ class _ReservationHistoryPageState
                           "Estudiante",
 
                           style: TextStyle(
-                            color: !isTutor
-                                ? Colors.black
-                                : Colors.white,
+                            color: !isTutor ? Colors.black : Colors.white,
 
-                            fontWeight:
-                                FontWeight.bold,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
@@ -147,18 +144,14 @@ class _ReservationHistoryPageState
                     },
 
                     child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(
-                        vertical: 14,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
 
                       decoration: BoxDecoration(
                         color: isTutor
                             ? const Color(0xFFF2C300)
                             : const Color(0xFF4B57A5),
 
-                        borderRadius:
-                            BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(20),
                       ),
 
                       child: Center(
@@ -166,12 +159,9 @@ class _ReservationHistoryPageState
                           "Tutor",
 
                           style: TextStyle(
-                            color: isTutor
-                                ? Colors.black
-                                : Colors.white,
+                            color: isTutor ? Colors.black : Colors.white,
 
-                            fontWeight:
-                                FontWeight.bold,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
@@ -185,43 +175,27 @@ class _ReservationHistoryPageState
           const SizedBox(height: 20),
 
           Expanded(
-            child:
-                FutureBuilder<
-                    List<QueryDocumentSnapshot>
-                >(
+            child: FutureBuilder<List<QueryDocumentSnapshot>>(
               future: _loadSessions(user.id),
 
               builder: (context, snapshot) {
-
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-
-                  return const Center(
-                    child:
-                        CircularProgressIndicator(),
-                  );
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 if (snapshot.hasError) {
-
                   return Center(
                     child: Text(
                       snapshot.error.toString(),
 
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(color: Colors.white),
                     ),
                   );
                 }
 
-                final docs =
-                    snapshot.data ?? [];
+                final docs = snapshot.data ?? [];
 
-                return ReservationHistoryList(
-                  docs: docs,
-                  isTutor: isTutor,
-                );
+                return ReservationHistoryList(docs: docs, isTutor: isTutor);
               },
             ),
           ),

@@ -24,6 +24,7 @@ class _PqrPageState extends State<PqrPage> {
     super.initState();
 
     AnalyticsService.instance.setCurrentService("pqr");
+    pqrStartTime = DateTime.now();
     _loadDraft();
 
     //----------------------------------
@@ -46,6 +47,8 @@ class _PqrPageState extends State<PqrPage> {
   final TextEditingController descriptionController = TextEditingController();
 
   int? selectedSessionIndex;
+
+  DateTime? pqrStartTime;
 
   //-------------------------------------
   // MOCK SESIONES
@@ -372,16 +375,20 @@ class _PqrPageState extends State<PqrPage> {
                             //----------------------------------
                             // ANALYTICS
                             //----------------------------------
+                            final secondsSpent = DateTime.now()
+                                .difference(pqrStartTime!)
+                                .inSeconds;
                             await AnalyticsService.instance
                                 .logEvent('pqr_submit', {
                                   'type': selectedType,
+
+                                  'time_spent_seconds': secondsSpent,
+
                                   'has_description':
                                       descriptionController.text.isNotEmpty
                                       ? 1
                                       : 0,
-                                  'has_session': selectedSessionIndex != null
-                                      ? 1
-                                      : 0,
+
                                   'description_length':
                                       descriptionController.text.length,
                                 });
@@ -399,6 +406,8 @@ class _PqrPageState extends State<PqrPage> {
                               selectedType = null;
                               descriptionController.clear();
                               selectedSessionIndex = null;
+
+                              pqrStartTime = DateTime.now();
                             });
 
                             //----------------------------------
