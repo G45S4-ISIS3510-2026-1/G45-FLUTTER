@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/data/notifiers.dart';
 import 'package:g45_flutter/models/session.dart';
+import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/viewmodels/agenda_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/auth.dart';
 import 'package:g45_flutter/views/pages/reservation/reservation_detail_page.dart';
@@ -19,6 +22,9 @@ class AgendaPage extends StatefulWidget {
 class _AgendaPageState extends State<AgendaPage> {
   late DateTime _selectedDate;
   late DateTime _weekStart;
+  bool _isOffline = false;
+  StreamSubscription<bool>? _connSub;
+  Future<Map<String, dynamic>?>? _funnelFuture;
 
   static const _months = [
     'Enero','Febrero','Marzo','Abril','Mayo','Junio',
@@ -41,8 +47,18 @@ class _AgendaPageState extends State<AgendaPage> {
       today.day - (today.weekday - 1),
     );
 
+    _isOffline = !ConnectionService().hasConnection;
+    _connSub = ConnectionService().connectionStream.listen((online) {
+      if (mounted) setState(() => _isOffline = !online);
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<AgendaViewModel>(context, listen: false).loadAgenda();
+      final vm = Provider.of<AgendaViewModel>(context, listen: false);
+      vm.loadAgenda();
+      final uid = AuthViewModel.instance.userCache?.id;
+      if (uid != null) {
+        setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+      }
     });
 
     selectedPageNotifier.addListener(onTabChanged);
@@ -57,6 +73,7 @@ class _AgendaPageState extends State<AgendaPage> {
   @override
   void dispose() {
     selectedPageNotifier.removeListener(onTabChanged);
+    _connSub?.cancel();
     super.dispose();
   }
 
@@ -96,6 +113,58 @@ class _AgendaPageState extends State<AgendaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
+              // 🔹 BANNER OFFLINE — vista protegida ante eventual connectivity
+              if (_isOffline)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  color: Colors.orange.shade700,
+                  child: const Row(
+                    children: [
+                      Icon(Icons.cloud_off, color: Colors.white, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Sin conexión – mostrando agenda guardada',
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // 🔹 BQ EMBUDO DE RESERVAS (Sprint 3)
+              FutureBuilder<Map<String, dynamic>?>(
+                future: _funnelFuture,
+                builder: (ctx, snap) {
+                  final data = snap.data;
+                  if (data == null) return const SizedBox.shrink();
+                  final scheduled = data['scheduled'] ?? 0;
+                  final confirmed = data['confirmed'] ?? 0;
+                  final cancelled = data['cancelled'] ?? 0;
+                  final expired = data['expired'] ?? 0;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _funnelStat('Agendadas', scheduled, colors.primary),
+                          _funnelStat('Confirmadas', confirmed, Colors.green),
+                          _funnelStat('Canceladas', cancelled, Colors.red),
+                          _funnelStat('Vencidas', expired, Colors.grey),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
 
               // 🔹 HEADER MES
               Padding(
@@ -190,6 +259,29 @@ class _AgendaPageState extends State<AgendaPage> {
     );
   }
 
+  Widget _funnelStat(String label, int value, Color color) {
+    return Column(
+      children: [
+        Text(
+          '$value',
+          style: TextStyle(
+            color: color,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildList(
       AgendaViewModel viewModel,
       List<Session> filtered,
@@ -242,13 +334,23 @@ class _AgendaPageState extends State<AgendaPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    ReservationDetailPage(session: session),
-              ),
-            ),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ReservationDetailPage(session: session),
+                ),
+              );
+              // Al volver del detalle, refresca el embudo (la lista ya está
+              // sincronizada vía SessionViewModel).
+              if (!mounted) return;
+              final vm = Provider.of<AgendaViewModel>(context, listen: false);
+              final uid = AuthViewModel.instance.userCache?.id;
+              if (uid != null) {
+                setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+              }
+            },
             child: SessionCardWidget(
               session: session,
               isTutor: session.tutorId == userId,
