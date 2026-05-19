@@ -125,13 +125,31 @@ class SessionCardWidget extends StatelessWidget {
                 ),
                 if (isTutor != null) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    isTutor! ? 'TUTOR' : 'ESTUDIANTE',
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        isTutor! ? 'TUTOR' : 'ESTUDIANTE',
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      // Nombre del contraparte (estudiante si soy tutor, tutor si soy estudiante)
+                      if ((isTutor! ? session.studentName : session.tutorName)?.isNotEmpty ?? false) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '· ${isTutor! ? session.studentName : session.tutorName}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ],
