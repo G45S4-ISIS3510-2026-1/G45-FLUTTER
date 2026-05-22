@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:g45_flutter/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/core/theme.dart';
 import 'package:g45_flutter/firebase_options.dart';
@@ -40,6 +41,8 @@ void main() async {
 
   await RecentViewedService().init();
   ConnectionService().initialize();
+  await FCMService.instance.initialize();
+  runApp(const MyApp());
   runApp(const MyApp());
 }
 
