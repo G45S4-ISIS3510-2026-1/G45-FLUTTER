@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/models/tutor_summary.dart';
 import 'package:g45_flutter/viewmodels/skills_viewmodel.dart';
@@ -15,19 +16,6 @@ class TutorCard extends StatelessWidget {
     final skillsVM = Provider.of<SkillsViewModel>(context);
 
     final tutorSkills = tutor.tutoringSkills ?? [];
-    print("""
------- TUTOR DEBUG ------
-ID: ${tutor.id}
-Nombre: ${tutor.name}
-Carrera: ${tutor.major}
-Rating: ${tutor.rating}
-Precio: ${tutor.sessionPrice}
-Skills IDs: $tutorSkills
-
--------------------------
-""");
-    //     print("Tutor skills IDs: $tutorSkills");
-    //     print("All skills: ${skillsVM.skills.map((s) => s.id)}");
 
     final skillNames = skillsVM.skills
         .where((skill) => tutorSkills.contains(skill.id)) //comparar IDs
@@ -60,22 +48,16 @@ Skills IDs: $tutorSkills
                 //Foto de perfil del tutor
                 CircleAvatar(
                   radius: 30,
-                  backgroundImage:
-                      (tutor.profileImageUrl != null &&
-                          tutor.profileImageUrl!.isNotEmpty)
-                      ? NetworkImage(tutor.profileImageUrl!)
+                  backgroundImage: (tutor.profileImageUrl != null &&
+                      tutor.profileImageUrl!.isNotEmpty)
+                      ? CachedNetworkImageProvider(tutor.profileImageUrl!)
                       : null,
-                  child:
-                      (tutor.profileImageUrl == null ||
-                          tutor.profileImageUrl!.isEmpty)
-                      ? Icon(
-                          Icons.person,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        )
+                  child: (tutor.profileImageUrl == null ||
+                      tutor.profileImageUrl!.isEmpty)
+                      ? const Icon(Icons.person)
                       : null,
                 ),
                 SizedBox(width: 12),
-                //Información del tutor
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
