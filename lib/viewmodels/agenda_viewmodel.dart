@@ -13,6 +13,11 @@ class AgendaViewModel extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  DateTime? _lastLoadedAt;
+
+  // Si la agenda se cargó hace poco, no vale la pena volver a pegarle a la red
+  // cada vez que el usuario entra al tab.
+  static const _freshness = Duration(seconds: 30);
 
   AgendaViewModel() {
     // La agenda refleja la fuente única (SessionViewModel). Cuando ésta cambie
@@ -44,7 +49,13 @@ class AgendaViewModel extends ChangeNotifier {
     return combined;
   }
 
-  Future<void> loadAgenda() async {
+  Future<void> loadAgenda({bool force = false}) async {
+    if (!force &&
+        _lastLoadedAt != null &&
+        DateTime.now().difference(_lastLoadedAt!) < _freshness) {
+      return;
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -60,6 +71,7 @@ class AgendaViewModel extends ChangeNotifier {
         _sessionVM.loadSessionsByStudent(user.id!),
         _sessionVM.loadSessionsByTutor(user.id!),
       ]);
+      _lastLoadedAt = DateTime.now();
     } catch (e) {
       _errorMessage = "Error cargando la agenda: $e";
     } finally {
