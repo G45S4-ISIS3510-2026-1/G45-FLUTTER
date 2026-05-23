@@ -62,6 +62,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '442653183551',
     projectId: 'mobileapps-g45-tutoriauniandes',
     storageBucket: 'mobileapps-g45-tutoriauniandes.firebasestorage.app',
+    authDomain: 'mobileapps-g45-tutoriauniandes.firebaseapp.com',
   );
 
 
@@ -74,4 +75,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'mobileapps-g45-tutoriauniandes.firebasestorage.app',
     iosBundleId: 'com.example.g45Flutter',
   );
+  
 }
