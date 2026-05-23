@@ -233,4 +233,18 @@ class UserRepository {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getStringList("favorites") ?? [];
   }
+  //-----------------------------------------------
+  // GET TUTOR BY ID
+  //-----------------------------------------------
+  Future<dynamic> getTutorById(String id) async {
+    final url = Uri.parse("$baseUrl/tutor/$id");
+
+    final resp = await http.get(url);
+
+    if (resp.statusCode != 200) {
+      throw Exception("Error obteniendo tutor");
+    }
+
+    return jsonDecode(resp.body);
+  }
 }
