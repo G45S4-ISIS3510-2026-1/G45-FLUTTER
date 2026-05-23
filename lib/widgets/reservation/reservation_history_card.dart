@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class ReservationHistoryCard extends StatelessWidget {
   final Map<String, dynamic> data;
@@ -44,7 +45,7 @@ class ReservationHistoryCard extends StatelessWidget {
 
             backgroundImage:
                 otherUser["profileImageUrl"] != null
-                    ? NetworkImage(
+                    ? CachedNetworkImageProvider(
                         otherUser["profileImageUrl"],
                       )
                     : null,
