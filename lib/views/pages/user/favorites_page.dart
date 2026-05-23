@@ -27,17 +27,21 @@ class _FavoritesPageState extends State<FavoritesPage> {
     try {
       final favIds = await repo.getFavorites();
 
-      List<User> tutors = [];
-
-      for (final id in favIds) {
-        try {
-          final tutor = await repo.getUserById(id);
-
-          if (tutor != null) {
-            tutors.add(tutor);
+      // Concurrencia: en vez de pedir cada tutor en serie (N awaits, una
+      // ronda de red por favorito), disparamos todas las peticiones a la vez
+      // y las recogemos con Future.wait. La carga pasa de O(N) rondas
+      // secuenciales a una sola, manteniendo el filtro de nulos/errores por id.
+      final fetched = await Future.wait(
+        favIds.map((id) async {
+          try {
+            return await repo.getUserById(id);
+          } catch (_) {
+            return null;
           }
-        } catch (_) {}
-      }
+        }),
+      );
+
+      final tutors = fetched.whereType<User>().toList();
 
       setState(() {
         favoriteTutors = tutors;
