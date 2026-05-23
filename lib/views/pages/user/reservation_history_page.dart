@@ -17,25 +17,36 @@ class ReservationHistoryPage extends StatefulWidget {
 class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
   bool isTutor = false;
   DateTime? historyStartTime;
+  late Future<List<QueryDocumentSnapshot>> _future;
 
-  Future<List<QueryDocumentSnapshot>> _loadSessions(String userId) async {
+  Future<List<QueryDocumentSnapshot>> _loadSessions() async {
+    final user = AuthViewModel.instance.userCache;
+    if (user == null) return [];
+
     final field = isTutor ? "tutor.id" : "student.id";
 
-    print("FIELD:");
-    print(field);
-
-    print("USER ID:");
-    print(userId);
-
-    final snapshot = await FirebaseFirestore.instance
+    final query = FirebaseFirestore.instance
         .collection("sessions")
-        .where(field, isEqualTo: userId)
-        .get();
+        .where(field, isEqualTo: user.id);
 
-    print("DOCS FOUND:");
-    print(snapshot.docs.length);
+    // Cache-first: si no hay red, Firestore devuelve la copia en disco.
+    try {
+      final snap = await query.get(const GetOptions(source: Source.server));
+      return snap.docs;
+    } catch (_) {
+      final snap = await query.get(const GetOptions(source: Source.cache));
+      return snap.docs;
+    }
+  }
 
-    return snapshot.docs;
+  // Recomputa la consulta solo cuando cambia el filtro Estudiante/Tutor,
+  // no en cada rebuild.
+  void _toggleRole(bool tutor) {
+    if (isTutor == tutor) return;
+    setState(() {
+      isTutor = tutor;
+      _future = _loadSessions();
+    });
   }
 
   //-------------------------------------
@@ -46,6 +57,7 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
     super.initState();
 
     historyStartTime = DateTime.now();
+    _future = _loadSessions();
   }
   //-------------------------------------
   // Dispose
@@ -101,11 +113,7 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
               children: [
                 Expanded(
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isTutor = false;
-                      });
-                    },
+                    onTap: () => _toggleRole(false),
 
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -137,11 +145,7 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
 
                 Expanded(
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isTutor = true;
-                      });
-                    },
+                    onTap: () => _toggleRole(true),
 
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -176,7 +180,7 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
 
           Expanded(
             child: FutureBuilder<List<QueryDocumentSnapshot>>(
-              future: _loadSessions(user.id),
+              future: _future,
 
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {

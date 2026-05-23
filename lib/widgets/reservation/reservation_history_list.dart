@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:g45_flutter/views/pages/user/reservation_history_detail_page.dart';
 
 import 'reservation_history_card.dart';
 
@@ -58,13 +59,30 @@ class ReservationHistoryList extends StatelessWidget {
 
       itemBuilder: (context, index) {
 
+        final doc = docs[index];
+
         final data =
-            docs[index].data()
+            doc.data()
                 as Map<String, dynamic>;
 
-        return ReservationHistoryCard(
-          data: data,
-          isTutor: isTutor,
+        return GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ReservationHistoryDetailPage(
+                  sessionId: doc.id,
+                  initialData: data,
+                  isTutor: isTutor,
+                ),
+              ),
+            );
+          },
+
+          child: ReservationHistoryCard(
+            data: data,
+            isTutor: isTutor,
+          ),
         );
       },
     );

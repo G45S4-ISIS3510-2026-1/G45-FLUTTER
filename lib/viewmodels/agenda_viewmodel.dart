@@ -13,10 +13,13 @@ class AgendaViewModel extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  DateTime? _lastLoadedAt;
+
+  // Si la agenda se cargó hace poco, no vale la pena volver a pegarle a la red cada vez que el usuario entra al tab.
+  static const _freshness = Duration(seconds: 30);
 
   AgendaViewModel() {
-    // La agenda refleja la fuente única (SessionViewModel). Cuando ésta cambie
-    // (create/confirm/cancel), la agenda re-renderiza sin necesidad de re-fetch.
+    // La agenda refleja la fuente uunica (SessionViewModel). Cuando ésta cambie (create/confirm/cancel), la agenda re-renderiza sin necesidad de re-fetch.
     _sessionVM.addListener(_onSessionVMChanged);
   }
 
@@ -44,7 +47,13 @@ class AgendaViewModel extends ChangeNotifier {
     return combined;
   }
 
-  Future<void> loadAgenda() async {
+  Future<void> loadAgenda({bool force = false}) async {
+    if (!force &&
+        _lastLoadedAt != null &&
+        DateTime.now().difference(_lastLoadedAt!) < _freshness) {
+      return;
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -60,6 +69,7 @@ class AgendaViewModel extends ChangeNotifier {
         _sessionVM.loadSessionsByStudent(user.id!),
         _sessionVM.loadSessionsByTutor(user.id!),
       ]);
+      _lastLoadedAt = DateTime.now();
     } catch (e) {
       _errorMessage = "Error cargando la agenda: $e";
     } finally {
@@ -68,9 +78,8 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
-  // BQ Sprint 3 — Embudo de reservas. Devuelve scheduled/confirmed/cancelled
-  // del usuario. Cachea el último payload en SharedPreferences para mostrar
-  // datos cuando no hay conexión.
+  // BQ Sprint 3 — Embudo de reservas. Devuelve scheduled/confirmed/cancelled del usuario.
+  //Cachea el último payload en SharedPreferences para mostrar datos cuando no hay conexión.
   Future<Map<String, dynamic>?> loadFunnelStats(String userId) async {
     final url = Uri.parse(
       "${ApiConfig.analyticsUrl}/analytics/reports/booking-funnel/$userId",

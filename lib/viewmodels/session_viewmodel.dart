@@ -1,9 +1,12 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/services/conection_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/session.dart';
 
 class SessionViewModel extends ChangeNotifier {
@@ -91,9 +94,8 @@ class SessionViewModel extends ChangeNotifier {
     }
   }
 
-  // Reemplaza una sesión por ID en cualquiera de las dos listas (status updates).
-  // Lo usan ReservationDetailViewModel tras confirmar/cancelar para que la
-  // agenda y el home reflejen el nuevo estado sin re-fetch.
+  // Reemplaza una sesión por ID en cualquiera de las dos listas
+  // Lo usan ReservationDetailViewModel tras confirmar/cancelar para que la agenda y el home reflejen el nuevo estado sin re-fetch.
   void applySessionUpdate(Session updated) {
     final sIdx = studentSessions.indexWhere((s) => s.id == updated.id);
     if (sIdx >= 0) studentSessions[sIdx] = updated;
@@ -102,8 +104,7 @@ class SessionViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Inserta una sesión recién creada en la(s) lista(s) que correspondan al
-  // usuario actual. Lo usa ReservationGatewayViewModel tras crear.
+  // Inserta una sesión recién creada en la(s) lista(s) que correspondan al usuario actual. Lo usa ReservationGatewayViewModel tras crear.
   void addNewSession(Session created, String currentUserId) {
     if (created.studentId == currentUserId &&
         studentSessions.indexWhere((s) => s.id == created.id) < 0) {
