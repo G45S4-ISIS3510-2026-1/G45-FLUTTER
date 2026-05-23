@@ -6,8 +6,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   ambient_light
   cloud_firestore
   connectivity_plus
+  desktop_webview_window
   firebase_auth
   firebase_core
+  url_launcher_windows
+  window_to_front
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

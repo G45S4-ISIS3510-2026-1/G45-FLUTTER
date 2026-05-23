@@ -67,20 +67,17 @@ Future<void> showFCMNotification(RemoteMessage message) async {
 
 String titleFromNotificationType(String? type) {
   switch (type) {
-    case 'PRICE_CHANGE':        return 'Cambio de precio';
-    case 'SESSION_SCHEDULED':   return 'Sesión agendada';
-    case 'SESSION_CONFIRMED':   return 'Sesión confirmada';
-    case 'SESSION_CANCELLED':   return 'Sesión cancelada';
-    case 'SESSION_EXPIRING':    return 'Sesión por vencer';
-    case 'AVAILABILITY_CHANGE': return 'Cambio de disponibilidad';
-    case 'NEW_REVIEW':          return 'Nueva reseña';
-    default:                    return 'Notificación';
+    case 'precio_cambiado':  return 'Cambio de precio';
+    case 'sesion':           return 'Actualización de sesión';
+    case 'review':           return 'Nueva reseña';
+    case 'nueva_sesion':     return 'Sesión agendada';
+    case 'health_check':     return 'Health check';
+    default:                 return 'Notificación';
   }
 }
-
 class FCMService {
-  FCMService._();
-  static final FCMService instance = FCMService._();
+  FCMService._instanceFMC();
+  static final FCMService instance = FCMService._instanceFMC();
 
   final StreamController<RemoteMessage> streamController =
       StreamController<RemoteMessage>.broadcast();
@@ -128,16 +125,24 @@ class FCMService {
 
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) handleNotificationTap(initial);
+
+    final token = await FirebaseMessaging.instance.getToken();
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      debugPrint('FCM token: $token');
+    } catch (e) {
+      debugPrint('FCM sin token: $e');
+    }
   }
 
   void handleNotificationTap(RemoteMessage message) {
     final type = message.data['type'] as String?;
     final sessionId = message.data['sessionId'] as String?;
-    debugPrint('[FCM] tap → type: $type, sessionId: $sessionId');
+    debugPrint('FCM tap type: $type, sessionId: $sessionId');
   }
 
   void onForegroundNotificationTap(NotificationResponse response) {
     final sessionId = response.payload;
-    debugPrint('[FCM] foreground tap → sessionId: $sessionId');
+    debugPrint('FCM foreground tap sessionId: $sessionId');
   }
 }

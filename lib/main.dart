@@ -21,6 +21,7 @@ import 'package:g45_flutter/views/pages/login/login_regist_page.dart';
 import 'package:g45_flutter/views/pages/select_skills.dart';
 import 'package:g45_flutter/views/widget_tree.dart';
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 const bool SKIP_LOGIN = false;
 
@@ -41,8 +42,12 @@ void main() async {
 
   await RecentViewedService().init();
   ConnectionService().initialize();
-  await FCMService.instance.initialize();
-  runApp(const MyApp());
+  try {
+    await FCMService.instance.initialize();
+  } catch (e) {
+    debugPrint('[FCM] error inicializando FCM: $e');
+  }
+  FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
   runApp(const MyApp());
 }
 

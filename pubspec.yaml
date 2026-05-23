@@ -52,6 +52,7 @@ dependencies:
   cached_network_image: ^3.4.0
   firebase_messaging: ^16.2.0
   flutter_local_notifications: ^21.0.0
+  flutter_web_auth_2: ^5.0.2
 
 dev_dependencies:
   flutter_test:

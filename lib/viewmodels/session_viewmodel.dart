@@ -197,10 +197,8 @@ class SessionViewModel extends ChangeNotifier {
     FCMService.instance.notificationStream.listen((message) {
       final type = message.data['type'] as String?;
       switch (type) {
-        case 'SESSION_SCHEDULED':
-        case 'SESSION_CONFIRMED':
-        case 'SESSION_CANCELLED':
-        case 'SESSION_EXPIRING':
+        case 'sesion':
+        case 'nueva_sesion':
           if (studentSessions.isNotEmpty) {
             loadSessionsByStudent(studentSessions.first.studentId);
           }
