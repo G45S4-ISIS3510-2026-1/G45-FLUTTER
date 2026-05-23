@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:g45_flutter/viewmodels/auth.dart';
+import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 
