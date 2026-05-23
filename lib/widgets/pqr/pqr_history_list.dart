@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:g45_flutter/views/pages/user/pqr_detail_page.dart';
 import 'package:g45_flutter/widgets/pqr/pqr_history_card.dart';
 
 class PqrHistoryList extends StatelessWidget {
@@ -26,8 +27,21 @@ class PqrHistoryList extends StatelessWidget {
 
         final pqr = pqrs[index];
 
-        return PqrHistoryCard(
-          pqr: pqr,
+        return GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => PqrDetailPage(
+                  pqr: Map<String, dynamic>.from(pqr),
+                ),
+              ),
+            );
+          },
+
+          child: PqrHistoryCard(
+            pqr: pqr,
+          ),
         );
       },
     );
