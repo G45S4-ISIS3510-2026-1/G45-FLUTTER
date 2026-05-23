@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:g45_flutter/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/services/conection_service.dart';
@@ -10,7 +11,9 @@ class SessionViewModel extends ChangeNotifier {
 
   static final SessionViewModel instance = SessionViewModel.internal();
   factory SessionViewModel() => instance;
-  SessionViewModel.internal();
+  SessionViewModel.internal() {
+    listenToFCM();
+  }
 
   List<Session> studentSessions = [];
   List<Session> tutorSessions = [];
@@ -189,4 +192,23 @@ class SessionViewModel extends ChangeNotifier {
     isLoading = false;
     notifyListeners();
   }
+
+  void listenToFCM() {
+    FCMService.instance.notificationStream.listen((message) {
+      final type = message.data['type'] as String?;
+      switch (type) {
+        case 'sesion':
+        case 'nueva_sesion':
+          if (studentSessions.isNotEmpty) {
+            loadSessionsByStudent(studentSessions.first.studentId);
+          }
+          if (tutorSessions.isNotEmpty) {
+            loadSessionsByTutor(tutorSessions.first.tutorId);
+          }
+          break;
+      }
+    });
+  }
+
+
 }
