@@ -1,65 +1,191 @@
 import 'package:flutter/material.dart';
+import 'package:g45_flutter/models/user.dart';
+import 'package:g45_flutter/views/pages/user/tutor_profile_page.dart';
 
 class ReviewHistoryCard extends StatelessWidget {
+
   final Map<String, dynamic> review;
 
-  const ReviewHistoryCard({super.key, required this.review});
+  final User? tutor;
+
+  const ReviewHistoryCard({
+    super.key,
+    required this.review,
+    required this.tutor,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
 
-      padding: const EdgeInsets.all(20),
+    return InkWell(
 
-      decoration: BoxDecoration(
-        color: const Color(0xFF030B4F),
+      borderRadius:
+          BorderRadius.circular(28),
 
-        borderRadius: const BorderRadius.all(Radius.circular(28)),
+      onTap: () {
 
-        boxShadow: const [
-          BoxShadow(color: Color(0x592196F3), blurRadius: 24, spreadRadius: 3),
-        ],
-      ),
+        if (tutor == null) return;
 
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            review["label"] ?? "Review",
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
+        Navigator.push(
+          context,
+
+          MaterialPageRoute(
+            builder: (_) => TutorProfilePage(
+              tutorId: tutor!.id ?? "",
+              tutor: tutor!,
             ),
           ),
+        );
+      },
 
-          const SizedBox(height: 16),
+      child: Container(
+        margin:
+            const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 10,
+        ),
 
-          Text(
-            review["details"] ?? "",
-            style: const TextStyle(color: Colors.white70, fontSize: 18),
+        padding:
+            const EdgeInsets.all(20),
+
+        decoration: BoxDecoration(
+          color:
+              const Color(0xFF030B4F),
+
+          borderRadius:
+              const BorderRadius.all(
+            Radius.circular(28),
           ),
 
-          const SizedBox(height: 20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x592196F3),
+              blurRadius: 24,
+              spreadRadius: 3,
+            ),
+          ],
+        ),
 
-          Row(
-            children: [
-              const Icon(Icons.star, color: Colors.amber),
+        child: Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
 
-              const SizedBox(width: 6),
+          children: [
 
-              Text(
-                "${review["rating"] ?? 0}",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+            Row(
+              children: [
+
+                CircleAvatar(
+                  radius: 28,
+
+                  backgroundImage:
+                      tutor?.profileImageUrl !=
+                              null
+                          ? NetworkImage(
+                              tutor!
+                                  .profileImageUrl!,
+                            )
+                          : null,
+
+                  child:
+                      tutor?.profileImageUrl ==
+                              null
+                          ? const Icon(
+                              Icons.person,
+                            )
+                          : null,
                 ),
+
+                const SizedBox(width: 14),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+
+                    children: [
+
+                      Text(
+                        tutor?.name ??
+                            "Tutor",
+
+                        style:
+                            const TextStyle(
+                          color:
+                              Colors.white,
+
+                          fontSize: 24,
+
+                          fontWeight:
+                              FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 4,
+                      ),
+
+                      Text(
+                        tutor?.major ?? "",
+
+                        style:
+                            const TextStyle(
+                          color:
+                              Colors.white70,
+
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  color: Colors.white70,
+                  size: 18,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            Text(
+              review["details"] ?? "",
+
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 18,
               ),
-            ],
-          ),
-        ],
+            ),
+
+            const SizedBox(height: 20),
+
+            Row(
+              children: [
+
+                const Icon(
+                  Icons.star,
+                  color: Colors.amber,
+                ),
+
+                const SizedBox(width: 6),
+
+                Text(
+                  "${review["rating"] ?? 0}",
+
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight:
+                        FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
