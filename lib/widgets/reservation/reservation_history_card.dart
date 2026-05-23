@@ -14,11 +14,10 @@ class ReservationHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheduledAt =
-        (data["scheduledAt"] as Timestamp).toDate();
+    final scheduledAt = (data["scheduledAt"] as Timestamp).toDate();
 
-    final otherUser =
-        isTutor ? data["student"] : data["tutor"];
+    final otherUser = isTutor ? data["student"] : data["tutor"];
+    final profileImageUrl = otherUser["profileImageUrl"] as String?;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -27,51 +26,36 @@ class ReservationHistoryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF0B122B),
 
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: const BorderRadius.all(Radius.circular(24)),
 
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.3),
-            blurRadius: 18,
-          ),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0x4D2196F3), blurRadius: 18)],
       ),
 
       child: Row(
         children: [
-
           CircleAvatar(
             radius: 35,
 
-            backgroundImage:
-                otherUser["profileImageUrl"] != null
-                    ? CachedNetworkImageProvider(
-                        otherUser["profileImageUrl"],
-                      )
-                    : null,
+            backgroundImage: profileImageUrl != null
+                ? CachedNetworkImageProvider(profileImageUrl)
+                : null,
 
-            child:
-                otherUser["profileImageUrl"] == null
-                    ? const Icon(Icons.person)
-                    : null,
+            child: profileImageUrl == null ? const Icon(Icons.person) : null,
           ),
 
           const SizedBox(width: 16),
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-
                 Text(
                   otherUser["name"],
 
                   maxLines: 1,
 
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
 
                   style: const TextStyle(
                     color: Colors.white,
@@ -85,10 +69,7 @@ class ReservationHistoryCard extends StatelessWidget {
                 Text(
                   data["skill"]["label"],
 
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 18,
-                  ),
+                  style: const TextStyle(color: Colors.white70, fontSize: 18),
                 ),
 
                 const SizedBox(height: 12),
@@ -96,16 +77,12 @@ class ReservationHistoryCard extends StatelessWidget {
                 Container(
                   width: double.infinity,
 
-                  padding:
-                      const EdgeInsets.symmetric(
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
 
                   decoration: BoxDecoration(
                     color: Colors.redAccent,
 
-                    borderRadius:
-                        BorderRadius.circular(18),
+                    borderRadius: const BorderRadius.all(Radius.circular(18)),
                   ),
 
                   child: Center(
@@ -114,8 +91,7 @@ class ReservationHistoryCard extends StatelessWidget {
 
                       style: const TextStyle(
                         color: Colors.black,
-                        fontWeight:
-                            FontWeight.bold,
+                        fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),
                     ),
@@ -129,7 +105,6 @@ class ReservationHistoryCard extends StatelessWidget {
 
           Column(
             children: [
-
               Text(
                 "${scheduledAt.day}/${scheduledAt.month}/${scheduledAt.year}",
 

@@ -39,6 +39,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> loadUser() async {
     final authVM = Provider.of<AuthViewModel>(context, listen: false);
     final cached = await authVM.getUserCache();
+    if (!mounted) return;
     setState(() {
       user = cached;
       isLoading = false;
@@ -48,13 +49,12 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final authVM = Provider.of<AuthViewModel>(context);
+    final authUser = context.select<AuthViewModel, User?>(
+      (authVM) => authVM.userCache,
+    );
+    final displayUser = authUser ?? user;
 
-    if (authVM.userCache != null && authVM.userCache != user) {
-      user = authVM.userCache;
-    }
-
-    if (isLoading || user == null) {
+    if (isLoading || displayUser == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
@@ -66,7 +66,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               Stack(
                 children: [
-                  ProfileHeader(user: user!),
+                  ProfileHeader(user: displayUser),
 
                   Positioned(
                     top: 10,
@@ -96,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ],
               ),
-              if (user!.isTutoring)
+              if (displayUser.isTutoring)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -149,8 +149,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                 ),
-              ProfileStats(user: user!),
-              ProfileExtraInfo(user: user!),
+              ProfileStats(user: displayUser),
+              ProfileExtraInfo(user: displayUser),
               ProfileOptions(
                 onReservationsTap: () {
                   Navigator.push(
@@ -186,6 +186,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: ElevatedButton(
                   onPressed: () {
                     ConnectionService().checkAndExecute(context, () async {
+                      final authVM = context.read<AuthViewModel>();
                       await authVM.logout();
                     });
                   },

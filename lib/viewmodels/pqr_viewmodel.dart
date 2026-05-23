@@ -13,7 +13,8 @@ class PqrViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  List pqrs = [];
+  List<Map<String, dynamic>> pqrs = [];
+  String? _lastLoadedUserId;
 
   //-------------------------------------
   // VALIDACIÓN + ENVÍO
@@ -60,7 +61,7 @@ class PqrViewModel extends ChangeNotifier {
       //-------------------------------------
       // REFRESH LISTA
       //-------------------------------------
-      await loadPqrs(authorId);
+      await loadPqrs(authorId, force: true);
 
       //-------------------------------------
       // SUCCESS
@@ -79,12 +80,20 @@ class PqrViewModel extends ChangeNotifier {
   //-------------------------------------
   // LOAD PQRS
   //-------------------------------------
-  Future<void> loadPqrs(String userId) async {
+  Future<void> loadPqrs(String userId, {bool force = false}) async {
+    if (!force && _lastLoadedUserId == userId) {
+      return;
+    }
+
     _isLoading = true;
     notifyListeners();
 
     try {
-      pqrs = await _repo.getPqrsByAuthor(userId);
+      final result = await _repo.getPqrsByAuthor(userId);
+      pqrs = result
+          .map<Map<String, dynamic>>((pqr) => Map<String, dynamic>.from(pqr))
+          .toList(growable: false);
+      _lastLoadedUserId = userId;
     } catch (e) {
       print("ERROR LOAD PQRS: $e");
     }

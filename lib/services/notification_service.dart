@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -26,7 +25,8 @@ Future<Uint8List> downloadImage(String url) async {
 
 Future<void> showFCMNotification(RemoteMessage message) async {
   final title =
-      message.notification?.title ?? titleFromNotificationType(message.data['type']);
+      message.notification?.title ??
+      titleFromNotificationType(message.data['type']);
   final body = message.notification?.body ?? '';
   final imageUrl = message.data['imageUrl'] as String?;
 
@@ -67,14 +67,21 @@ Future<void> showFCMNotification(RemoteMessage message) async {
 
 String titleFromNotificationType(String? type) {
   switch (type) {
-    case 'precio_cambiado':  return 'Cambio de precio';
-    case 'sesion':           return 'Actualización de sesión';
-    case 'review':           return 'Nueva reseña';
-    case 'nueva_sesion':     return 'Sesión agendada';
-    case 'health_check':     return 'Health check';
-    default:                 return 'Notificación';
+    case 'precio_cambiado':
+      return 'Cambio de precio';
+    case 'sesion':
+      return 'Actualización de sesión';
+    case 'review':
+      return 'Nueva reseña';
+    case 'nueva_sesion':
+      return 'Sesión agendada';
+    case 'health_check':
+      return 'Health check';
+    default:
+      return 'Notificación';
   }
 }
+
 class FCMService {
   FCMService._instanceFMC();
   static final FCMService instance = FCMService._instanceFMC();
@@ -82,8 +89,14 @@ class FCMService {
   final StreamController<RemoteMessage> streamController =
       StreamController<RemoteMessage>.broadcast();
   Stream<RemoteMessage> get notificationStream => streamController.stream;
+  StreamSubscription<RemoteMessage>? _onMessageSubscription;
+  StreamSubscription<RemoteMessage>? _onMessageOpenedSubscription;
+  bool _initialized = false;
 
   Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
     const initSettings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(),
@@ -97,7 +110,8 @@ class FCMService {
 
     final androidPlugin = localNotificationsPlugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
@@ -116,17 +130,18 @@ class FCMService {
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-    FirebaseMessaging.onMessage.listen((message) {
+    _onMessageSubscription = FirebaseMessaging.onMessage.listen((message) {
       showFCMNotification(message);
       streamController.add(message);
     });
 
-    FirebaseMessaging.onMessageOpenedApp.listen(handleNotificationTap);
+    _onMessageOpenedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+      handleNotificationTap,
+    );
 
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) handleNotificationTap(initial);
 
-    final token = await FirebaseMessaging.instance.getToken();
     try {
       final token = await FirebaseMessaging.instance.getToken();
       debugPrint('FCM token: $token');
@@ -144,5 +159,11 @@ class FCMService {
   void onForegroundNotificationTap(NotificationResponse response) {
     final sessionId = response.payload;
     debugPrint('FCM foreground tap sessionId: $sessionId');
+  }
+
+  Future<void> dispose() async {
+    await _onMessageSubscription?.cancel();
+    await _onMessageOpenedSubscription?.cancel();
+    await streamController.close();
   }
 }

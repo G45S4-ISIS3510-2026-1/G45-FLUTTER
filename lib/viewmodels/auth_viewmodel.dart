@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -20,9 +21,12 @@ class AuthViewModel extends ChangeNotifier {
 
   u.User? userCache;
   String? errorMessage;
+  StreamSubscription<User?>? _authSubscription;
 
   void startListening() {
-    FirebaseAuth.instance.authStateChanges().listen((user) async {
+    _authSubscription ??= FirebaseAuth.instance.authStateChanges().listen((
+      user,
+    ) async {
       setAuthState(AuthState.loading);
 
       if (user == null) {
@@ -140,5 +144,11 @@ class AuthViewModel extends ChangeNotifier {
     userCache = null;
 
     setAuthState(AuthState.login);
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 }

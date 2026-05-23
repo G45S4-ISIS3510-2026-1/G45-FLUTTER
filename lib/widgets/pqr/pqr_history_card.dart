@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 
 class PqrHistoryCard extends StatelessWidget {
+  final Map<String, dynamic> pqr;
 
-  final dynamic pqr;
-
-  const PqrHistoryCard({
-    super.key,
-    required this.pqr,
-  });
+  const PqrHistoryCard({super.key, required this.pqr});
 
   Color _statusColor(String status) {
-
     switch (status.toLowerCase()) {
-
       case "resuelto":
         return Colors.green;
 
@@ -29,54 +23,38 @@ class PqrHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String type = pqr["type"] ?? "PQR";
 
-    final String type =
-        pqr["type"] ?? "PQR";
+    final String description = pqr["description"] ?? "";
 
-    final String description =
-        pqr["description"] ?? "";
-
-    final String status =
-        pqr["status"] ?? "Pendiente";
+    final String status = pqr["status"] ?? "Pendiente";
 
     return Container(
-
-      margin: const EdgeInsets.only(
-        bottom: 14,
-      ),
+      margin: const EdgeInsets.only(bottom: 14),
 
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: const Color(0xFF091235),
 
-        borderRadius:
-            BorderRadius.circular(25),
+        borderRadius: const BorderRadius.all(Radius.circular(25)),
 
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.25),
-            blurRadius: 20,
-            spreadRadius: 2,
-          ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x402196F3), blurRadius: 20, spreadRadius: 2),
         ],
       ),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           //---------------------------------
           // TYPE + STATUS
           //---------------------------------
           Row(
-            mainAxisAlignment:
-                MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
             children: [
-
               Expanded(
                 child: Text(
                   type,
@@ -89,16 +67,14 @@ class PqrHistoryCard extends StatelessWidget {
               ),
 
               Container(
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 6,
                 ),
 
                 decoration: BoxDecoration(
                   color: _statusColor(status),
-                  borderRadius:
-                      BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(20),
                 ),
 
                 child: Text(
@@ -119,10 +95,7 @@ class PqrHistoryCard extends StatelessWidget {
           //---------------------------------
           Text(
             description,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 16,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
           ),
         ],
       ),

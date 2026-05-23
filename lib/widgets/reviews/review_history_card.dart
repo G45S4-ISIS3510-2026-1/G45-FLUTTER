@@ -3,32 +3,22 @@ import 'package:flutter/material.dart';
 class ReviewHistoryCard extends StatelessWidget {
   final Map<String, dynamic> review;
 
-  const ReviewHistoryCard({
-    super.key,
-    required this.review,
-  });
+  const ReviewHistoryCard({super.key, required this.review});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 10,
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
 
       padding: const EdgeInsets.all(20),
 
       decoration: BoxDecoration(
         color: const Color(0xFF030B4F),
 
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: const BorderRadius.all(Radius.circular(28)),
 
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.35),
-            blurRadius: 24,
-            spreadRadius: 3,
-          ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x592196F3), blurRadius: 24, spreadRadius: 3),
         ],
       ),
 
@@ -48,20 +38,14 @@ class ReviewHistoryCard extends StatelessWidget {
 
           Text(
             review["details"] ?? "",
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 18,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 18),
           ),
 
           const SizedBox(height: 20),
 
           Row(
             children: [
-              const Icon(
-                Icons.star,
-                color: Colors.amber,
-              ),
+              const Icon(Icons.star, color: Colors.amber),
 
               const SizedBox(width: 6),
 

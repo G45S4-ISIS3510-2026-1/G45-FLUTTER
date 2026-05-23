@@ -5,7 +5,8 @@ import 'package:g45_flutter/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/services/conection_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:async';
 
 import '../models/session.dart';
 
@@ -24,6 +25,7 @@ class SessionViewModel extends ChangeNotifier {
   Session? session;
   bool isLoading = false;
   String? errorMessage;
+  StreamSubscription<RemoteMessage>? _fcmSubscription;
 
   Future<void> loadSessionsByStudent(String studentId) async {
     isLoading = true;
@@ -195,7 +197,9 @@ class SessionViewModel extends ChangeNotifier {
   }
 
   void listenToFCM() {
-    FCMService.instance.notificationStream.listen((message) {
+    _fcmSubscription ??= FCMService.instance.notificationStream.listen((
+      message,
+    ) {
       final type = message.data['type'] as String?;
       switch (type) {
         case 'sesion':
@@ -211,5 +215,9 @@ class SessionViewModel extends ChangeNotifier {
     });
   }
 
-
+  @override
+  void dispose() {
+    _fcmSubscription?.cancel();
+    super.dispose();
+  }
 }

@@ -24,9 +24,9 @@ import 'package:g45_flutter/views/pages/login/login_regist_page.dart';
 import 'package:g45_flutter/views/pages/select_skills.dart';
 import 'package:g45_flutter/views/widget_tree.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 const bool SKIP_LOGIN = false;
+const int firestoreCacheSizeBytes = 100 * 1024 * 1024;
 
 void main() async {
   final appStart = DateTime.now();
@@ -43,32 +43,28 @@ void main() async {
   } catch (e) {
     print("Error en Firebase init: $e");
   }
-// Persistencia offline de Firestore en disco. Las detail pages leen
-// cache-first desde aquí cuando no hay conexión.
-FirebaseFirestore.instance.settings = const Settings(
-  persistenceEnabled: true,
-  cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
-);
+  // Persistencia offline de Firestore en disco. Las detail pages leen
+  // cache-first desde aquí cuando no hay conexión.
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: firestoreCacheSizeBytes,
+  );
 
-await RecentViewedService().init();
+  await RecentViewedService().init();
 
-ConnectionService().initialize();
+  ConnectionService().initialize();
 
-try {
-  await FCMService.instance.initialize();
-} catch (e) {
-  debugPrint('[FCM] error inicializando FCM: $e');
-}
+  try {
+    await FCMService.instance.initialize();
+  } catch (e) {
+    debugPrint('[FCM] error inicializando FCM: $e');
+  }
 
-runApp(const MyApp());
-
+  runApp(const MyApp());
 
   // Demorar la init no crítica para no competir con el primer frame, y de paso medimos la latencia de arranque (BQ T1).
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final startupMs = DateTime.now().difference(appStart).inMilliseconds;
-
-    RecentViewedService().init();
-    ConnectionService().initialize();
 
     AnalyticsService.instance.logEvent('app_start', {
       'startup_ms': startupMs,

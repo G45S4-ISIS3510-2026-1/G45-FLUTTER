@@ -13,12 +13,20 @@ class ConnectionService {
   Timer? timer;
   Isolate? isolate;
   ReceivePort? receivePort;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  bool _initialized = false;
 
-  final StreamController<bool> connectionController = StreamController<bool>.broadcast();
+  final StreamController<bool> connectionController =
+      StreamController<bool>.broadcast();
   Stream<bool> get connectionStream => connectionController.stream;
 
   void initialize() {
-    Connectivity().onConnectivityChanged.listen((results) {
+    if (_initialized) return;
+    _initialized = true;
+
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) {
       checkRealConnection();
     });
 
@@ -73,7 +81,10 @@ class ConnectionService {
     connectionController.add(newState);
   }
 
-  Future<bool> checkAndExecute(BuildContext context, Future<void> Function() action) async {
+  Future<bool> checkAndExecute(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
     await checkRealConnection();
 
     if (!hasConnection) {
@@ -88,5 +99,13 @@ class ConnectionService {
 
     await action();
     return true;
+  }
+
+  Future<void> dispose() async {
+    timer?.cancel();
+    receivePort?.close();
+    isolate?.kill(priority: Isolate.immediate);
+    await _connectivitySubscription?.cancel();
+    await connectionController.close();
   }
 }

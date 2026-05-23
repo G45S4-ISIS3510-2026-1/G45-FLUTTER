@@ -16,20 +16,13 @@ class ReservationHistoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     if (docs.isEmpty) {
       return const Center(
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-
-            Icon(
-              Icons.inventory_2_outlined,
-              size: 120,
-              color: Colors.white,
-            ),
+            Icon(Icons.inventory_2_outlined, size: 120, color: Colors.white),
 
             SizedBox(height: 20),
 
@@ -50,22 +43,18 @@ class ReservationHistoryList extends StatelessWidget {
     }
 
     return ListView.builder(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      cacheExtent: 600,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
 
       itemCount: docs.length,
 
       itemBuilder: (context, index) {
-
         final doc = docs[index];
 
-        final data =
-            doc.data()
-                as Map<String, dynamic>;
+        final data = doc.data() as Map<String, dynamic>;
 
         return GestureDetector(
+          key: ValueKey(doc.id),
           onTap: () {
             Navigator.push(
               context,
@@ -79,9 +68,8 @@ class ReservationHistoryList extends StatelessWidget {
             );
           },
 
-          child: ReservationHistoryCard(
-            data: data,
-            isTutor: isTutor,
+          child: RepaintBoundary(
+            child: ReservationHistoryCard(data: data, isTutor: isTutor),
           ),
         );
       },

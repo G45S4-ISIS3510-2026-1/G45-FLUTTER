@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:g45_flutter/models/user.dart';
 
 class ProfileHeader extends StatelessWidget {
@@ -15,7 +16,7 @@ class ProfileHeader extends StatelessWidget {
         CircleAvatar(
           radius: 45,
           backgroundImage: user.profileImageUrl != null
-              ? NetworkImage(user.profileImageUrl!)
+              ? CachedNetworkImageProvider(user.profileImageUrl!)
               : null,
           child: user.profileImageUrl == null
               ? const Icon(Icons.person, size: 40)
@@ -35,10 +36,7 @@ class ProfileHeader extends StatelessWidget {
 
         const SizedBox(height: 4),
 
-        Text(
-          user.major ?? "",
-          style: const TextStyle(color: Colors.white70),
-        ),
+        Text(user.major ?? "", style: const TextStyle(color: Colors.white70)),
       ],
     );
   }
