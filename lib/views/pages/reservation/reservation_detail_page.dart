@@ -64,33 +64,18 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
       body: GradientBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            child: Padding(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.of(context).size.height,
+              ),
+              child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
                 children: [
-                  Text(
-                    'Detalle de Reserva',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 16),
-                  Container(
-                    padding: EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.tertiary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      _session.status.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 16),
+                  SizedBox(height: 8),
                   Column(
                     children: [
-                      SessionCardWidget(session: _session),
+                      SessionCardWidget(session: _session, onTap: () {}),
                       SizedBox(height: 16),
                       if (viewModel.isLoading)
                         CircularProgressIndicator()
@@ -198,6 +183,7 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }

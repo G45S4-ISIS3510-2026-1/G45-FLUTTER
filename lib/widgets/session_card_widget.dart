@@ -6,8 +6,9 @@ import 'package:g45_flutter/widgets/session_detail_page.dart';
 class SessionCardWidget extends StatelessWidget {
   final Session session;
   final bool? isTutor;
+  final VoidCallback? onTap;
 
-  const SessionCardWidget({super.key, required this.session, this.isTutor});
+  const SessionCardWidget({super.key, required this.session, this.isTutor, this.onTap});
 
   Color _statusColor(String status) {
     switch (status) {
@@ -39,15 +40,15 @@ class SessionCardWidget extends StatelessWidget {
 
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dt = session.scheduledAt;
+    final dt = session.scheduledAt.toLocal();
     final statusColor = _statusColor(session.status);
 
     return GestureDetector(
-      onTap: () {
+      onTap: onTap ?? () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => SessionDetailPage(session: session),
+            builder: (context) => ReservationDetailPage(session: session),
           ),
         );
       },

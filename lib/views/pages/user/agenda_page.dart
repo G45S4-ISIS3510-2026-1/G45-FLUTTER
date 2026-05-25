@@ -86,7 +86,12 @@ class _AgendaPageState extends State<AgendaPage> {
 
   void onTabChanged() {
     if (selectedPageNotifier.value == 2 && mounted) {
-      Provider.of<AgendaViewModel>(context, listen: false).loadAgenda();
+      final vm = Provider.of<AgendaViewModel>(context, listen: false);
+      vm.loadAgenda();
+      final uid = AuthViewModel.instance.userCache?.id;
+      if (uid != null) {
+        setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+      }
     }
   }
 
@@ -140,7 +145,7 @@ class _AgendaPageState extends State<AgendaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 🔹 BANNER OFFLINE — vista protegida ante eventual connectivity
+              // BANNER OFFLINE — vista protegida ante eventual connectivity
               if (_isOffline)
                 Container(
                   width: double.infinity,
@@ -163,7 +168,7 @@ class _AgendaPageState extends State<AgendaPage> {
                   ),
                 ),
 
-              // 🔹 BQ EMBUDO DE RESERVAS (Sprint 3)
+              // BQ EMBUDO DE RESERVAS (Sprint 3)
               FutureBuilder<Map<String, dynamic>?>(
                 future: _funnelFuture,
                 builder: (ctx, snap) {
@@ -195,7 +200,7 @@ class _AgendaPageState extends State<AgendaPage> {
                 },
               ),
 
-              // 🔹 HEADER MES
+              // HEADER MES
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
                 child: Row(
@@ -239,7 +244,7 @@ class _AgendaPageState extends State<AgendaPage> {
                 ),
               ),
 
-              // 🔹 DÍAS
+              // DÍAS
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -259,7 +264,7 @@ class _AgendaPageState extends State<AgendaPage> {
 
               const SizedBox(height: 12),
 
-              // 🔹 TEXTO FECHA + COUNT
+              // TEXTO FECHA + COUNT
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
@@ -366,7 +371,9 @@ class _AgendaPageState extends State<AgendaPage> {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: GestureDetector(
+          child: SessionCardWidget(
+            session: session,
+            isTutor: session.tutorId == userId,
             onTap: () async {
               await Navigator.push(
                 context,
@@ -374,8 +381,6 @@ class _AgendaPageState extends State<AgendaPage> {
                   builder: (_) => ReservationDetailPage(session: session),
                 ),
               );
-              // Al volver del detalle, refresca el embudo (la lista ya está
-              // sincronizada vía SessionViewModel).
               if (!mounted) return;
               final vm = Provider.of<AgendaViewModel>(context, listen: false);
               final uid = AuthViewModel.instance.userCache?.id;
@@ -383,11 +388,6 @@ class _AgendaPageState extends State<AgendaPage> {
                 setState(() => _funnelFuture = vm.loadFunnelStats(uid));
               }
             },
-
-            child: SessionCardWidget(
-              session: session,
-              isTutor: session.tutorId == userId,
-            ),
           ),
         );
       },

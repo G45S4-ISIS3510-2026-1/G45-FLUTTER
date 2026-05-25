@@ -32,7 +32,7 @@ class SessionDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
 
     final colors = Theme.of(context).colorScheme;
-    final dt = session.scheduledAt;
+    final dt = session.scheduledAt.toLocal();
     final statusColor = _statusColor(session.status);
 
     return Scaffold(
