@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:g45_flutter/services/lru_cache.dart';
 import '../models/review.dart';
 import '../repositories/review_repository.dart';
 
@@ -11,42 +12,87 @@ class ReviewViewModel extends ChangeNotifier {
   List<Review> _reviews = [];
   bool _isLoading = false;
   String? _errorMessage;
-  String? _lastLoadedTutorId;
+  
 
   List<Review> get reviews => _reviews;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  final reviewCache = LruCache<String, List<Review>>(5);
+
   //-------------------------------------
   // GET REVIEWS BY TUTOR
   //-------------------------------------
   Future<void> loadReviewsByTutor(
-    String tutorId, {
-    bool forceRefresh = false,
-  }) async {
-    // Anti-pattern: recargar reseñas del mismo tutor en cada navegación.
-    // Estrategia: reutilizar el último resultado hasta que se solicite un refresh.
-    if (!forceRefresh && _lastLoadedTutorId == tutorId && _reviews.isNotEmpty) {
-      _errorMessage = null;
-      notifyListeners();
-      return;
-    }
+  String tutorId, {
+  bool forceRefresh = false,
+}) async {
 
-    _isLoading = true;
+  //----------------------------------
+  // LRU CACHE
+  //----------------------------------
+  final cachedReviews = reviewCache.get(tutorId);
+
+  if (!forceRefresh && cachedReviews != null) {
+    print("USANDO REVIEWS CACHE LRU");
+
+    _reviews = cachedReviews;
+    _errorMessage = null;
+
     notifyListeners();
 
-    try {
-      _reviews = await _repo.getReviewsByTutor(tutorId);
-      _lastLoadedTutorId = tutorId;
-      _errorMessage = null;
-    } catch (e) {
-      print("ERROR LOAD REVIEWS: $e");
+    return;
+  }
+
+  //----------------------------------
+  // LOADING
+  //----------------------------------
+  _isLoading = true;
+
+  notifyListeners();
+
+  try {
+
+    //----------------------------------
+    // BACKEND
+    //----------------------------------
+    _reviews = await _repo.getReviewsByTutor(tutorId);
+
+    //----------------------------------
+    // GUARDAR EN LRU
+    //----------------------------------
+    reviewCache.put(tutorId, _reviews);
+
+    print("REVIEWS CACHE UPDATED");
+    print("CACHE SIZE: ${reviewCache.values.length}");
+
+    _errorMessage = null;
+
+  } catch (e) {
+
+    print("ERROR LOAD REVIEWS: $e");
+
+    //----------------------------------
+    // EVENTUAL CONNECTIVITY FALLBACK
+    //----------------------------------
+    if (cachedReviews != null) {
+
+      print("USANDO CACHE OFFLINE");
+
+      _reviews = cachedReviews;
+
+      _errorMessage = "Mostrando reseñas cacheadas";
+
+    } else {
+
       _errorMessage = "Error cargando reseñas";
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
+
+  _isLoading = false;
+
+  notifyListeners();
+}
 
   //-------------------------------------
   // CREATE REVIEW (SIN CONTEXT)

@@ -346,6 +346,38 @@ class _TutorReviewsSectionState extends State<TutorReviewsSection> {
                                       //----------------------------------
                                       final vm = parentContext
                                           .read<ReviewViewModel>();
+                                      //----------------------------------
+                                      // CONNECTIVITY CHECK
+                                      //----------------------------------
+                                      final connectivityResult =
+                                          await Connectivity()
+                                              .checkConnectivity();
+
+                                      if (connectivityResult.contains(
+                                        ConnectivityResult.none,
+                                      )) {
+                                        //----------------------------------
+                                        // CERRAR MODAL
+                                        //----------------------------------
+                                        Navigator.pop(modalContext);
+
+                                        //----------------------------------
+                                        // MOSTRAR ERROR
+                                        //----------------------------------
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(
+                                            parentContext,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                "Sin conexión a internet. Intenta nuevamente.",
+                                              ),
+                                            ),
+                                          );
+                                        }
+
+                                        return;
+                                      }
 
                                       //----------------------------------
                                       // CREATE REVIEW
