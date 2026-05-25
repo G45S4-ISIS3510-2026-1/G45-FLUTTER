@@ -13,7 +13,7 @@ class ProfileExtraInfo extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _box(context, "Código", user.id ?? ""),
+        _box(context, "Código", user.uniandesId?.toString() ?? ""),
         _box(context, "Promedio", "${user.tutorRating ?? 0}/5.0"),
       ],
     );

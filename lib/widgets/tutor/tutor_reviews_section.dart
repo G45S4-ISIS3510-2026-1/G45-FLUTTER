@@ -24,6 +24,7 @@ class _TutorReviewsSectionState extends State<TutorReviewsSection> {
   int rating = 0;
   bool showAll = false;
   DateTime? _startTime;
+  bool _isSubmittingReview = false;
   //-------------------------------------
   //  DRAFT REVIEW (CACHE)
   //-------------------------------------
@@ -292,108 +293,135 @@ class _TutorReviewsSectionState extends State<TutorReviewsSection> {
                           // PUBLICAR
                           //----------------------------------
                           ElevatedButton(
-                            onPressed: () async {
-                              print("CLICK BOTON");
-
-                              //----------------------------------
-                              // VALIDACIÓN
-                              //----------------------------------
-                              if (rating == 0 ||
-                                  _controller.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(modalContext).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Completa la reseña"),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              //----------------------------------
-                              // FIREBASE USER
-                              //----------------------------------
-                              final firebaseUser =
-                                  FirebaseAuth.instance.currentUser;
-
-                              print("FIREBASE USER: $firebaseUser");
-
-                              if (firebaseUser == null) {
-                                print(" USER NULL");
-
-                                ScaffoldMessenger.of(modalContext).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Usuario no autenticado"),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              //----------------------------------
-                              // VIEWMODEL
-                              //----------------------------------
-                              final vm = parentContext.read<ReviewViewModel>();
-
-                              //----------------------------------
-                              // CREATE REVIEW
-                              //----------------------------------
-                              print("LLAMANDO CREATE REVIEW...");
-
-                              final success = await vm.createReview(
-                                authorId: firebaseUser.uid,
-                                tutorId: widget.tutorId,
-                                rating: rating,
-                                details: _controller.text.trim(),
-                              );
-
-                              print("RESULTADO CREATE REVIEW: $success");
-
-                              //----------------------------------
-                              // SUCCESS
-                              //----------------------------------
-                              if (success) {
-                                print(" REVIEW CREADA");
-                                await AnalyticsService.instance
-                                    .logEvent('review_submit', {
-                                      'tutor_id': widget.tutorId,
-                                      'review_length': _controller.text
-                                          .trim()
-                                          .length,
-                                      'rating': rating,
+                            onPressed: _isSubmittingReview
+                                ? null
+                                : () async {
+                                    setModalState(() {
+                                      _isSubmittingReview = true;
                                     });
 
-                                await _clearReviewDraft();
-                                _controller.clear();
+                                    try {
+                                      print("CLICK BOTON");
 
-                                if (mounted) {
-                                  setState(() {
-                                    rating = 0;
-                                  });
-                                }
+                                      //----------------------------------
+                                      // VALIDACIÓN
+                                      //----------------------------------
+                                      if (rating == 0 ||
+                                          _controller.text.trim().isEmpty) {
+                                        ScaffoldMessenger.of(
+                                          modalContext,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text("Completa la reseña"),
+                                          ),
+                                        );
+                                        return;
+                                      }
 
-                                Navigator.pop(modalContext);
-                              } else {
-                                print(" ERROR DESDE VM: ${vm.errorMessage}");
+                                      //----------------------------------
+                                      // FIREBASE USER
+                                      //----------------------------------
+                                      final firebaseUser =
+                                          FirebaseAuth.instance.currentUser;
 
-                                FocusScope.of(modalContext).unfocus();
+                                      print("FIREBASE USER: $firebaseUser");
 
-                                showDialog(
-                                  context: parentContext,
-                                  builder: (_) => AlertDialog(
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.surface,
-                                    content: Text(
-                                      vm.errorMessage ??
-                                          "No se pudo enviar la reseña. Verifica tu conexión",
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
+                                      if (firebaseUser == null) {
+                                        print(" USER NULL");
+
+                                        ScaffoldMessenger.of(
+                                          modalContext,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              "Usuario no autenticado",
+                                            ),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      //----------------------------------
+                                      // VIEWMODEL
+                                      //----------------------------------
+                                      final vm = parentContext
+                                          .read<ReviewViewModel>();
+
+                                      //----------------------------------
+                                      // CREATE REVIEW
+                                      //----------------------------------
+                                      print("LLAMANDO CREATE REVIEW...");
+
+                                      final success = await vm.createReview(
+                                        authorId: firebaseUser.uid,
+                                        tutorId: widget.tutorId,
+                                        rating: rating,
+                                        details: _controller.text.trim(),
+                                      );
+
+                                      print(
+                                        "RESULTADO CREATE REVIEW: $success",
+                                      );
+
+                                      //----------------------------------
+                                      // SUCCESS
+                                      //----------------------------------
+                                      if (success) {
+                                        print(" REVIEW CREADA");
+
+                                        await AnalyticsService.instance
+                                            .logEvent('review_submit', {
+                                              'tutor_id': widget.tutorId,
+                                              'review_length': _controller.text
+                                                  .trim()
+                                                  .length,
+                                              'rating': rating,
+                                            });
+
+                                        await _clearReviewDraft();
+
+                                        _controller.clear();
+
+                                        if (mounted) {
+                                          setState(() {
+                                            rating = 0;
+                                          });
+                                        }
+
+                                        Navigator.pop(modalContext);
+                                      } else {
+                                        print(
+                                          " ERROR DESDE VM: ${vm.errorMessage}",
+                                        );
+
+                                        FocusScope.of(modalContext).unfocus();
+
+                                        showDialog(
+                                          context: parentContext,
+                                          builder: (_) => AlertDialog(
+                                            backgroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.surface,
+                                            content: Text(
+                                              vm.errorMessage ??
+                                                  "No se pudo enviar la reseña. Verifica tu conexión",
+                                              style: TextStyle(
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurface,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    } finally {
+                                      if (mounted) {
+                                        setModalState(() {
+                                          _isSubmittingReview = false;
+                                        });
+                                      }
+                                    }
+                                  },
 
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Theme.of(
@@ -404,7 +432,15 @@ class _TutorReviewsSectionState extends State<TutorReviewsSection> {
                               ).colorScheme.onTertiary,
                             ),
 
-                            child: const Text("Publicar"),
+                            child: _isSubmittingReview
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text("Publicar"),
                           ),
                         ],
                       ),
