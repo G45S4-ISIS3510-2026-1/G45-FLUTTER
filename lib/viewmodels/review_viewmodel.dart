@@ -11,6 +11,7 @@ class ReviewViewModel extends ChangeNotifier {
   List<Review> _reviews = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String? _lastLoadedTutorId;
 
   List<Review> get reviews => _reviews;
   bool get isLoading => _isLoading;
@@ -19,12 +20,24 @@ class ReviewViewModel extends ChangeNotifier {
   //-------------------------------------
   // GET REVIEWS BY TUTOR
   //-------------------------------------
-  Future<void> loadReviewsByTutor(String tutorId) async {
+  Future<void> loadReviewsByTutor(
+    String tutorId, {
+    bool forceRefresh = false,
+  }) async {
+    // Anti-pattern: recargar reseñas del mismo tutor en cada navegación.
+    // Estrategia: reutilizar el último resultado hasta que se solicite un refresh.
+    if (!forceRefresh && _lastLoadedTutorId == tutorId && _reviews.isNotEmpty) {
+      _errorMessage = null;
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     notifyListeners();
 
     try {
       _reviews = await _repo.getReviewsByTutor(tutorId);
+      _lastLoadedTutorId = tutorId;
       _errorMessage = null;
     } catch (e) {
       print("ERROR LOAD REVIEWS: $e");
@@ -44,9 +57,6 @@ class ReviewViewModel extends ChangeNotifier {
     required int rating,
     required String details,
   }) async {
-    //-------------------------------------
-    // VALIDACIONES
-    //-------------------------------------
     if (rating == 0) {
       _errorMessage = "Selecciona una calificación";
       notifyListeners();
@@ -59,9 +69,6 @@ class ReviewViewModel extends ChangeNotifier {
       return false;
     }
 
-    //-------------------------------------
-    // LOADING
-    //-------------------------------------
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -73,9 +80,6 @@ class ReviewViewModel extends ChangeNotifier {
       print("RATING: $rating");
       print("DETAILS: $details");
 
-      //-------------------------------------
-      // POST REVIEW
-      //-------------------------------------
       final success = await _repo.createReview(
         authorId: authorId,
         tutorId: tutorId,
@@ -89,28 +93,22 @@ class ReviewViewModel extends ChangeNotifier {
         throw Exception("Error backend");
       }
 
-      //-------------------------------------
-      // REFRESH LISTA
-      //-------------------------------------
-      await loadReviewsByTutor(tutorId);
+      // Intentar refrescar, pero NO fallar si el refresh falla
+      try {
+        await loadReviewsByTutor(tutorId, forceRefresh: true);
+      } catch (refreshError) {
+        print("ERROR REFRESH REVIEWS DESPUÉS DE CREAR: $refreshError");
+      }
 
-      //-------------------------------------
-      // SUCCESS
-      //-------------------------------------
       _isLoading = false;
+      _errorMessage = null;
       notifyListeners();
       return true;
     } catch (e) {
       print("ERROR CREATE REVIEW VM: $e");
 
       _isLoading = false;
-
-      if (e.toString().contains("SocketException")) {
-        _errorMessage = "Sin conexión a internet";
-      } else {
-        _errorMessage = "Sin conexión a internet";
-      }
-
+      _errorMessage = "No se pudo crear la reseña";
       notifyListeners();
       return false;
     }

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:g45_flutter/services/analytics_service.dart';
+import 'package:g45_flutter/services/conection_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
@@ -17,25 +18,88 @@ class ReservationHistoryPage extends StatefulWidget {
 class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
   bool isTutor = false;
   DateTime? historyStartTime;
-  late Future<List<QueryDocumentSnapshot>> _future;
+  List<QueryDocumentSnapshot> _docs = [];
+  bool _isLoading = true;
+  String? _statusMessage;
 
-  Future<List<QueryDocumentSnapshot>> _loadSessions() async {
+  Future<void> _loadSessions() async {
     final user = AuthViewModel.instance.userCache;
-    if (user == null) return [];
+    if (user == null) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _statusMessage = 'No hay usuario disponible';
+        });
+      }
+      return;
+    }
 
-    final field = isTutor ? "tutor.id" : "student.id";
-
+    final field = isTutor ? 'tutor.id' : 'student.id';
     final query = FirebaseFirestore.instance
-        .collection("sessions")
+        .collection('sessions')
         .where(field, isEqualTo: user.id);
 
-    // Cache-first: si no hay red, Firestore devuelve la copia en disco.
+    // Anti-pattern: esperar al servidor antes de renderizar la pantalla.
+    // Estrategia: usar primero la copia local de Firestore y solo refrescar desde red si hay conexión.
+    setState(() {
+      _isLoading = _docs.isEmpty;
+      _statusMessage = null;
+    });
+
     try {
-      final snap = await query.get(const GetOptions(source: Source.server));
-      return snap.docs;
+      if (!ConnectionService().hasConnection) {
+        final cached = await query.get(const GetOptions(source: Source.cache));
+        if (cached.docs.isNotEmpty) {
+          if (mounted) {
+            setState(() {
+              _docs = cached.docs;
+              _isLoading = false;
+              _statusMessage = 'Mostrando datos guardados';
+            });
+          }
+          return;
+        }
+
+        throw Exception('Sin conexión a internet');
+      }
+
+      final cached = await query.get(const GetOptions(source: Source.cache));
+      if (cached.docs.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _docs = cached.docs;
+            _isLoading = false;
+          });
+        }
+      }
+
+      final server = await query.get(const GetOptions(source: Source.server));
+      if (mounted) {
+        setState(() {
+          _docs = server.docs;
+          _isLoading = false;
+          _statusMessage = null;
+        });
+      }
     } catch (_) {
-      final snap = await query.get(const GetOptions(source: Source.cache));
-      return snap.docs;
+      final cached = await query.get(const GetOptions(source: Source.cache));
+      if (cached.docs.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _docs = cached.docs;
+            _isLoading = false;
+            _statusMessage = 'Mostrando datos guardados';
+          });
+        }
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _statusMessage = 'No se pudo cargar la información. Reintenta cuando tengas conexión.';
+        });
+      }
     }
   }
 
@@ -43,10 +107,14 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
   // no en cada rebuild.
   void _toggleRole(bool tutor) {
     if (isTutor == tutor) return;
+
     setState(() {
       isTutor = tutor;
-      _future = _loadSessions();
+      _docs = [];
+      _statusMessage = null;
     });
+
+    _loadSessions();
   }
 
   //-------------------------------------
@@ -57,17 +125,18 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
     super.initState();
 
     historyStartTime = DateTime.now();
-    _future = _loadSessions();
+    _loadSessions();
   }
+
   //-------------------------------------
   // Dispose
-  //------------------------------------- 
+  //-------------------------------------
   @override
   void dispose() {
     final secondsSpent = DateTime.now().difference(historyStartTime!).inSeconds;
 
-    AnalyticsService.instance.logEvent("time_spent_history", {
-      "seconds": secondsSpent,
+    AnalyticsService.instance.logEvent('time_spent_history', {
+      'seconds': secondsSpent,
     });
 
     super.dispose();
@@ -80,20 +149,17 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
     final user = authVM.userCache;
 
     if (user == null) {
-      return const Scaffold(body: Center(child: Text("No user")));
+      return const Scaffold(body: Center(child: Text('No user')));
     }
 
     return Scaffold(
       backgroundColor: const Color(0xFF11183C),
-
       appBar: AppBar(
         backgroundColor: const Color(0xFF11183C),
         elevation: 0,
-
         iconTheme: const IconThemeData(color: Colors.white),
-
         title: const Text(
-          "Reservas",
+          'Reservas',
           style: TextStyle(
             color: Colors.white,
             fontSize: 42,
@@ -101,38 +167,29 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
           ),
         ),
       ),
-
       body: Column(
         children: [
           const SizedBox(height: 10),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-
             child: Row(
               children: [
                 Expanded(
                   child: GestureDetector(
                     onTap: () => _toggleRole(false),
-
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-
                       decoration: BoxDecoration(
                         color: !isTutor
                             ? const Color(0xFFF2C300)
                             : const Color(0xFF4B57A5),
-
                         borderRadius: BorderRadius.circular(20),
                       ),
-
                       child: Center(
                         child: Text(
-                          "Estudiante",
-
+                          'Estudiante',
                           style: TextStyle(
                             color: !isTutor ? Colors.black : Colors.white,
-
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -140,31 +197,23 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 12),
-
                 Expanded(
                   child: GestureDetector(
                     onTap: () => _toggleRole(true),
-
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-
                       decoration: BoxDecoration(
                         color: isTutor
                             ? const Color(0xFFF2C300)
                             : const Color(0xFF4B57A5),
-
                         borderRadius: BorderRadius.circular(20),
                       ),
-
                       child: Center(
                         child: Text(
-                          "Tutor",
-
+                          'Tutor',
                           style: TextStyle(
                             color: isTutor ? Colors.black : Colors.white,
-
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -175,34 +224,65 @@ class _ReservationHistoryPageState extends State<ReservationHistoryPage> {
               ],
             ),
           ),
-
           const SizedBox(height: 20),
-
-          Expanded(
-            child: FutureBuilder<List<QueryDocumentSnapshot>>(
-              future: _future,
-
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Text(
-                      snapshot.error.toString(),
-
-                      style: const TextStyle(color: Colors.white),
+          if (_isLoading)
+            const Expanded(
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_docs.isEmpty && _statusMessage != null)
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.wifi_off,
+                        size: 72,
+                        color: Colors.white54,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _statusMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: _loadSessions,
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            Expanded(
+              child: Column(
+                children: [
+                  if (_statusMessage != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1B263B),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _statusMessage!,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
                     ),
-                  );
-                }
-
-                final docs = snapshot.data ?? [];
-
-                return ReservationHistoryList(docs: docs, isTutor: isTutor);
-              },
+                  if (_statusMessage != null) const SizedBox(height: 12),
+                  Expanded(
+                    child: ReservationHistoryList(docs: _docs, isTutor: isTutor),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

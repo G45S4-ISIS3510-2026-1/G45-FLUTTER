@@ -193,6 +193,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colorScheme.error,
+                    foregroundColor: colorScheme.onError,
                   ),
                   child: const Text("Cerrar Sesión"),
                 ),

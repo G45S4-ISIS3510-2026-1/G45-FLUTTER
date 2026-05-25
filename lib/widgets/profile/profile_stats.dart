@@ -17,27 +17,7 @@ class ProfileStats extends StatelessWidget {
       ),
       child: Column(
         children: [
-          //-------------------------------------
-          // SCORE
-          //-------------------------------------
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                "Tutor Score",
-                style: TextStyle(color: Colors.white70),
-              ),
-              Text(
-                "${user.tutorRating ?? 0}/5.0",
-                style: const TextStyle(
-                  color: Colors.blue,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
+          
 
           //-------------------------------------
           // PLACEHOLDER STATS
