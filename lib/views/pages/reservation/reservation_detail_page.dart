@@ -1,8 +1,9 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/models/session.dart';
+import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/viewmodels/reservation_detail_viewmodel.dart';
 import 'package:g45_flutter/widgets/gradient_background.dart';
+import 'package:g45_flutter/widgets/offline_banner.dart';
 import 'package:g45_flutter/widgets/qr_code_widget.dart';
 import 'package:g45_flutter/widgets/session_card_widget.dart';
 import 'package:g45_flutter/widgets/simple_user_card_widget.dart';
@@ -63,12 +64,18 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
       backgroundColor: Colors.transparent,
       body: GradientBackground(
         child: SafeArea(
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height,
+          child: Column(
+            children: [
+              const OfflineBanner(
+                message: 'Sin conexión — no podrás confirmar ni cancelar',
               ),
-              child: Padding(
+              Expanded(
+                child: SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: MediaQuery.of(context).size.height,
+                    ),
+                    child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
                 children: [
@@ -103,15 +110,16 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
                           verifCode: _session.verifCode,
                           isTutor: isTutorView,
                           onCodeScanned: (code) async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final connectivity = await Connectivity().checkConnectivity();
-                            if (connectivity.every((r) => r == ConnectivityResult.none)) {
-                              messenger.showSnackBar(
-                                const SnackBar(content: Text("Sin conexión a internet")),
-                              );
-                              return;
-                            }
-                            viewModel.confirmSession(widget.session, currentUserId, code);
+                            await ConnectionService().checkAndExecute(
+                              context,
+                              () async {
+                                await viewModel.confirmSession(
+                                  widget.session,
+                                  currentUserId,
+                                  code,
+                                );
+                              },
+                            );
                           },
                         ),
                         SizedBox(height: 16),
@@ -147,19 +155,16 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
                                     ),
                                     TextButton(
                                       onPressed: () async {
-                                        final messenger = ScaffoldMessenger.of(context);
                                         final navigator = Navigator.of(context);
-                                        final connectivity = await Connectivity().checkConnectivity();
-                                        if (connectivity.every((r) => r == ConnectivityResult.none)) {
-                                          messenger.showSnackBar(
-                                            const SnackBar(content: Text("Sin conexión a internet")),
-                                          );
-                                          return;
-                                        }
-                                        navigator.pop();
-                                        viewModel.cancelSession(
-                                          widget.session,
-                                          currentUserId,
+                                        await ConnectionService().checkAndExecute(
+                                          context,
+                                          () async {
+                                            navigator.pop();
+                                            await viewModel.cancelSession(
+                                              widget.session,
+                                              currentUserId,
+                                            );
+                                          },
                                         );
                                       },
                                       child: Text('Sí, cancelar'),
@@ -178,12 +183,15 @@ class ReservationDetailPageState extends State<ReservationDetailPage> {
                     ],
                   ),
                 ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+                ],
               ),
             ),
           ),
-        ),
-      ),
-    ),
   );
   }
 }

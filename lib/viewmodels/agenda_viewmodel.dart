@@ -1,12 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:g45_flutter/config/api_config.dart';
 import 'package:g45_flutter/models/session.dart';
 import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/session_viewmodel.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AgendaViewModel extends ChangeNotifier {
   final SessionViewModel _sessionVM = SessionViewModel.instance;
@@ -66,8 +61,8 @@ class AgendaViewModel extends ChangeNotifier {
 
       // Cargas en paralelo con Future.wait para no bloquear el UI thread.
       await Future.wait([
-        _sessionVM.loadSessionsByStudent(user.id!),
-        _sessionVM.loadSessionsByTutor(user.id!),
+        _sessionVM.loadSessionsByStudent(user.id),
+        _sessionVM.loadSessionsByTutor(user.id),
       ]);
       _lastLoadedAt = DateTime.now();
     } catch (e) {
@@ -78,27 +73,4 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
-  // BQ Sprint 3 — Embudo de reservas. Devuelve scheduled/confirmed/cancelled del usuario.
-  //Cachea el último payload en SharedPreferences para mostrar datos cuando no hay conexión.
-  Future<Map<String, dynamic>?> loadFunnelStats(String userId) async {
-    final url = Uri.parse(
-      "${ApiConfig.analyticsUrl}/analytics/reports/booking-funnel/$userId",
-    );
-    final prefs = await SharedPreferences.getInstance();
-    final cacheKey = "funnel_$userId";
-
-    try {
-      final resp = await http.get(url);
-      if (resp.statusCode == 200) {
-        await prefs.setString(cacheKey, resp.body);
-        return jsonDecode(resp.body) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-
-    final cached = prefs.getString(cacheKey);
-    if (cached != null) {
-      return jsonDecode(cached) as Map<String, dynamic>;
-    }
-    return null;
-  }
 }
