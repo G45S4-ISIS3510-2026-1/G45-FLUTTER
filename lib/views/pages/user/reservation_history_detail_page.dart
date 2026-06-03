@@ -1,11 +1,9 @@
-import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/services/detail_cache_service.dart';
 import 'package:g45_flutter/widgets/gradient_background.dart';
+import 'package:g45_flutter/widgets/offline_banner.dart';
 
 class ReservationHistoryDetailPage extends StatefulWidget {
   final String sessionId;
@@ -31,9 +29,6 @@ class _ReservationHistoryDetailPageState
   int _tutorReviews = 0;
   bool _loading = true;
 
-  bool _isOffline = false;
-  StreamSubscription<bool>? _connSub;
-
   @override
   void initState() {
     super.initState();
@@ -41,18 +36,7 @@ class _ReservationHistoryDetailPageState
     // Render inmediato: LRU si ya lo abrimos antes, si no la data que venía en la lista. Así la pantalla nunca arranca en blanco.
     _data = DetailCacheService().get(widget.sessionId) ?? widget.initialData;
 
-    _isOffline = !ConnectionService().hasConnection;
-    _connSub = ConnectionService().connectionStream.listen((online) {
-      if (mounted) setState(() => _isOffline = !online);
-    });
-
     _load();
-  }
-
-  @override
-  void dispose() {
-    _connSub?.cancel();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -145,27 +129,7 @@ class _ReservationHistoryDetailPageState
         child: SafeArea(
           child: Column(
             children: [
-              if (_isOffline)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  color: Colors.orange.shade700,
-                  child: const Row(
-                    children: [
-                      Icon(Icons.cloud_off, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          "Sin conexión – mostrando datos guardados",
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const OfflineBanner(),
 
               if (_loading) const LinearProgressIndicator(minHeight: 2),
 

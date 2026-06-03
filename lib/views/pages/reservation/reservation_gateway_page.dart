@@ -1,16 +1,17 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/models/session.dart';
 import 'package:g45_flutter/models/skills.dart';
 import 'package:g45_flutter/models/tutor_summary.dart';
 import 'package:g45_flutter/models/user.dart';
 import 'package:g45_flutter/repositories/user_repository.dart';
+import 'package:g45_flutter/services/conection_service.dart';
 import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/reservation_gateway_viewmodel.dart';
 import 'package:g45_flutter/viewmodels/skills_viewmodel.dart';
 import 'package:g45_flutter/views/pages/reservation/reservation_detail_page.dart';
 import 'package:g45_flutter/widgets/date_card_widget.dart';
 import 'package:g45_flutter/widgets/gradient_background.dart';
+import 'package:g45_flutter/widgets/offline_banner.dart';
 import 'package:g45_flutter/widgets/tutor/tutor_card.dart';
 import 'package:provider/provider.dart';
 
@@ -116,12 +117,16 @@ class _ReservationGatewayPageState extends State<ReservationGatewayPage> {
       ),
       backgroundColor: Colors.transparent,
       body: GradientBackground(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              Text(
-                'Resumen de la tutoría',
+        child: Column(
+          children: [
+            const OfflineBanner(message: 'Sin conexión — no podrás reservar'),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    Text(
+                      'Resumen de la tutoría',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               TutorCard(tutor: widget.tutor),
@@ -229,15 +234,6 @@ class _ReservationGatewayPageState extends State<ReservationGatewayPage> {
               ),
               ElevatedButton(
                 onPressed: () async {
-                  final connectivity = await Connectivity().checkConnectivity();
-                  if (!mounted) return;
-                  if (connectivity.every((r) => r == ConnectivityResult.none)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Sin conexión a internet")),
-                    );
-                    return;
-                  }
-
                   if (selectedDate == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Por favor seleccione una fecha')),
@@ -265,10 +261,12 @@ class _ReservationGatewayPageState extends State<ReservationGatewayPage> {
                     listen: false,
                   );
                   final tutorSkillIds = widget.tutor.tutoringSkills ?? [];
-                  final matchedSkill = skillsViewModel.skills.cast<Skill?>().firstWhere(
-                    (skill) => tutorSkillIds.contains(skill!.id),
-                    orElse: () => null,
-                  );
+                  final matchedSkill = skillsViewModel.skills
+                      .cast<Skill?>()
+                      .firstWhere(
+                        (skill) => tutorSkillIds.contains(skill!.id),
+                        orElse: () => null,
+                      );
                   final skillMap = matchedSkill != null
                       ? {
                           'id': matchedSkill.id,
@@ -286,36 +284,42 @@ class _ReservationGatewayPageState extends State<ReservationGatewayPage> {
                     verifCode: '',
                   );
 
-                  final createdSession = await viewModel.createSession(reservation);
+                  await ConnectionService().checkAndExecute(context, () async {
+                    final createdSession =
+                        await viewModel.createSession(reservation);
+                    if (!mounted) return;
 
-                  if (!mounted) return;
+                    if (createdSession == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(viewModel.errorMessage ??
+                              'Error desconocido al crear la sesión'),
+                          backgroundColor: Colors.red,
+                          duration: const Duration(seconds: 8),
+                        ),
+                      );
+                      return;
+                    }
 
-                  if (createdSession == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(viewModel.errorMessage ?? 'Error desconocido al crear la sesión'),
-                        backgroundColor: Colors.red,
-                        duration: const Duration(seconds: 8),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            ReservationDetailPage(session: createdSession),
                       ),
                     );
-                    return;
-                  }
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          ReservationDetailPage(session: createdSession),
-                    ),
-                  );
+                  });
                 },
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 50),
                 ),
                 child: Text('Reservar', style: TextStyle(fontSize: 24)),
               ),
-            ],
-          ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
