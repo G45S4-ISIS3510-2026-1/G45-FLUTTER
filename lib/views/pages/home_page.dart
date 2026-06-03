@@ -74,7 +74,15 @@ class _HomePageState extends State<HomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    Provider.of<TutorViewModel>(context, listen: false).loadRecommendations();
+
+    //----------------------------------
+    // EVITAR setState during build
+    //----------------------------------
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      Provider.of<TutorViewModel>(context, listen: false).loadRecommendations();
+    });
   }
 
   @override

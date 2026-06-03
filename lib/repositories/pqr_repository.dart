@@ -54,7 +54,8 @@ class PqrRepository {
       }
     } catch (e) {
       print("EXCEPTION createPqr: $e");
-      throw Exception("Sin conexión o error de red");
+
+      return false;
     }
   }
 

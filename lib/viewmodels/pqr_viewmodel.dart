@@ -51,12 +51,22 @@ class PqrViewModel extends ChangeNotifier {
       //-------------------------------------
       // LLAMAR REPOSITORY
       //-------------------------------------
-      await _repo.createPqr(
+      final success = await _repo.createPqr(
         authorId: authorId,
         type: type,
         description: description,
         sessionId: sessionId,
       );
+
+      if (!success) {
+        _isLoading = false;
+
+        _errorMessage = "Sin conexión a internet. Intenta nuevamente.";
+
+        notifyListeners();
+
+        return false;
+      }
 
       //-------------------------------------
       // REFRESH LISTA
