@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/data/notifiers.dart';
+import 'package:g45_flutter/models/booking_insight.dart';
 import 'package:g45_flutter/models/session.dart';
-import 'package:g45_flutter/services/conection_service.dart';
+import 'package:g45_flutter/services/booking_insight_service.dart';
 import 'package:g45_flutter/viewmodels/agenda_viewmodel.dart';
+import 'package:g45_flutter/widgets/offline_banner.dart';
 import 'package:g45_flutter/viewmodels/auth_viewmodel.dart';
 import 'package:g45_flutter/views/pages/reservation/reservation_detail_page.dart';
 import 'package:g45_flutter/widgets/date_card_widget.dart';
@@ -23,9 +25,8 @@ class AgendaPage extends StatefulWidget {
 class _AgendaPageState extends State<AgendaPage> {
   late DateTime _selectedDate;
   late DateTime _weekStart;
-  bool _isOffline = false;
-  StreamSubscription<bool>? _connSub;
-  Future<Map<String, dynamic>?>? _funnelFuture;
+  StreamSubscription<BookingInsight>? _insightSub;
+  BookingInsight? _insight;
   DateTime? agendaStartTime;
 
   static const _months = [
@@ -67,9 +68,9 @@ class _AgendaPageState extends State<AgendaPage> {
       today.day - (today.weekday - 1),
     );
 
-    _isOffline = !ConnectionService().hasConnection;
-    _connSub = ConnectionService().connectionStream.listen((online) {
-      if (mounted) setState(() => _isOffline = !online);
+    // El Isolate emite el insight calculado; la UI solo escucha y redibuja.
+    _insightSub = BookingInsightService().insightStream.listen((insight) {
+      if (mounted) setState(() => _insight = insight);
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -77,7 +78,7 @@ class _AgendaPageState extends State<AgendaPage> {
       vm.loadAgenda();
       final uid = AuthViewModel.instance.userCache?.id;
       if (uid != null) {
-        setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+        BookingInsightService().refresh(uid);
       }
     });
 
@@ -90,7 +91,7 @@ class _AgendaPageState extends State<AgendaPage> {
       vm.loadAgenda();
       final uid = AuthViewModel.instance.userCache?.id;
       if (uid != null) {
-        setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+        BookingInsightService().refresh(uid);
       }
     }
   }
@@ -104,7 +105,7 @@ class _AgendaPageState extends State<AgendaPage> {
     });
 
     selectedPageNotifier.removeListener(onTabChanged);
-    _connSub?.cancel();
+    _insightSub?.cancel();
 
     super.dispose();
   }
@@ -146,59 +147,12 @@ class _AgendaPageState extends State<AgendaPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // BANNER OFFLINE — vista protegida ante eventual connectivity
-              if (_isOffline)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  color: Colors.orange.shade700,
-                  child: const Row(
-                    children: [
-                      Icon(Icons.cloud_off, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Sin conexión – mostrando agenda guardada',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              // BQ EMBUDO DE RESERVAS (Sprint 3)
-              FutureBuilder<Map<String, dynamic>?>(
-                future: _funnelFuture,
-                builder: (ctx, snap) {
-                  final data = snap.data;
-                  if (data == null) return const SizedBox.shrink();
-                  final scheduled = data['scheduled'] ?? 0;
-                  final confirmed = data['confirmed'] ?? 0;
-                  final cancelled = data['cancelled'] ?? 0;
-                  final expired = data['expired'] ?? 0;
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _funnelStat('Agendadas', scheduled, colors.primary),
-                          _funnelStat('Confirmadas', confirmed, Colors.green),
-                          _funnelStat('Canceladas', cancelled, Colors.red),
-                          _funnelStat('Vencidas', expired, Colors.grey),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+              const OfflineBanner(
+                message: 'Sin conexión — mostrando agenda guardada',
               ),
+
+              // BQ Sprint 4 — INSIGHT DE RESERVAS (calculado en Isolate)
+              _buildInsightCard(colors),
 
               // HEADER MES
               Padding(
@@ -300,6 +254,88 @@ class _AgendaPageState extends State<AgendaPage> {
     );
   }
 
+  Widget _buildInsightCard(ColorScheme colors) {
+    final insight = _insight;
+    if (insight == null || insight.isEmpty) return const SizedBox.shrink();
+
+    final userPct = (insight.confirmRate * 100).round();
+    final platPct = (insight.platformConfirmRate * 100).round();
+    final betterThanPlatform =
+        insight.confirmRate >= insight.platformConfirmRate;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Titular accionable (el "impacto" que produce el Isolate).
+            Row(
+              children: [
+                Icon(
+                  insight.riskCount > 0
+                      ? Icons.warning_amber_rounded
+                      : Icons.insights,
+                  size: 18,
+                  color: insight.riskCount > 0 ? Colors.orange : colors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    insight.headline,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _funnelStat('Agendadas', insight.scheduled, colors.primary),
+                _funnelStat('Confirmadas', insight.confirmed, Colors.green),
+                _funnelStat('Canceladas', insight.cancelled, Colors.red),
+                _funnelStat('Vencidas', insight.expired, Colors.grey),
+              ],
+            ),
+            if (insight.platformConfirmRate > 0) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    betterThanPlatform
+                        ? Icons.trending_up
+                        : Icons.trending_down,
+                    size: 16,
+                    color: betterThanPlatform ? Colors.green : Colors.orange,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Confirmación $userPct% · plataforma $platPct%'
+                    '${insight.medianHoursToConfirm > 0 ? ' · confirmas en ~${insight.medianHoursToConfirm.round()}h' : ''}',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _funnelStat(String label, int value, Color color) {
     return Column(
       children: [
@@ -382,10 +418,9 @@ class _AgendaPageState extends State<AgendaPage> {
                 ),
               );
               if (!mounted) return;
-              final vm = Provider.of<AgendaViewModel>(context, listen: false);
               final uid = AuthViewModel.instance.userCache?.id;
               if (uid != null) {
-                setState(() => _funnelFuture = vm.loadFunnelStats(uid));
+                BookingInsightService().refresh(uid);
               }
             },
           ),
