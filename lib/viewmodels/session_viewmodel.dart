@@ -1,10 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:g45_flutter/services/notification_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:g45_flutter/repositories/session_repository.dart';
 import 'package:g45_flutter/services/conection_service.dart';
+import 'package:g45_flutter/services/session_cache.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:async';
 
@@ -28,51 +26,55 @@ class SessionViewModel extends ChangeNotifier {
   StreamSubscription<RemoteMessage>? _fcmSubscription;
 
   Future<void> loadSessionsByStudent(String studentId) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    if (ConnectionService().hasConnection) {
-      try {
-        final fetched = await repository.getByStudent(studentId);
-        if (fetched != null) {
-          studentSessions = fetched;
-          await saveSessionsCache('student_sessions', studentSessions);
-        }
-      } catch (e) {
-        print("Error en servidor, cayendo a caché: $e");
-        await loadSessionsFromCache('student_sessions', isStudent: true);
-      }
-    } else {
-      await loadSessionsFromCache('student_sessions', isStudent: true);
-    }
-
-    isLoading = false;
-    notifyListeners();
+    studentSessions = await _loadSessions(
+      cacheKey: 'student_$studentId',
+      fetch: () => repository.getByStudent(studentId),
+      current: studentSessions,
+    );
   }
 
   Future<void> loadSessionsByTutor(String tutorId) async {
+    tutorSessions = await _loadSessions(
+      cacheKey: 'tutor_$tutorId',
+      fetch: () => repository.getByTutor(tutorId),
+      current: tutorSessions,
+    );
+  }
+
+  // Cache-aside: hit fresco -> red -> degradar a stale sin sobrescribir con [].
+  Future<List<Session>> _loadSessions({
+    required String cacheKey,
+    required Future<List<Session>> Function() fetch,
+    required List<Session> current,
+  }) async {
+    final fresh = SessionCache().getFresh(cacheKey);
+    if (fresh != null) return fresh;
+
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
-    if (ConnectionService().hasConnection) {
-      try {
-        final fetched = await repository.getByTutor(tutorId);
-        if (fetched != null) {
-          tutorSessions = fetched;
-          await saveSessionsCache('tutor_sessions', tutorSessions);
-        }
-      } catch (e) {
-        print("Error en servidor, cayendo a caché: $e");
-        await loadSessionsFromCache('tutor_sessions', isStudent: false);
+    List<Session> result = current;
+    try {
+      if (ConnectionService().hasConnection) {
+        final fetched = await fetch();
+        result = fetched;
+        await SessionCache().put(cacheKey, fetched);
+      } else {
+        result = SessionCache().getStale(cacheKey) ??
+            await SessionCache().loadPersisted(cacheKey) ??
+            current;
       }
-    } else {
-      await loadSessionsFromCache('tutor_sessions', isStudent: false);
+    } catch (e) {
+      // Degradación: no sobrescribir el caché bueno con vacío.
+      result = SessionCache().getStale(cacheKey) ??
+          await SessionCache().loadPersisted(cacheKey) ??
+          current;
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
-
-    isLoading = false;
-    notifyListeners();
+    return result;
   }
 
   Future<Session?> createSession(Session session) async {
@@ -84,10 +86,8 @@ class SessionViewModel extends ChangeNotifier {
     }
     try {
       final created = await repository.createSession(session);
-      if (created != null) {
-        studentSessions.add(created);
-        notifyListeners();
-      }
+      studentSessions.add(created);
+      notifyListeners();
       return created;
     } catch (e) {
       errorMessage = "Error al crear sesión";
@@ -119,81 +119,12 @@ class SessionViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveSessionsCache(String key, List<Session> sessions) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonList = sessions.map((s) => jsonEncode(s.toJson())).toList();
-      await prefs.setStringList(key, jsonList);
-    } catch (e) {
-      print("Error guardando caché: $e");
-    }
-  }
-
-  Future<void> loadSessionsFromCache(
-    String key, {
-    required bool isStudent,
-  }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final List<String>? jsonList = prefs.getStringList(key);
-
-      if (jsonList == null || jsonList.isEmpty) {
-        if (isStudent)
-          studentSessions = [];
-        else
-          tutorSessions = [];
-        return;
-      }
-
-      final List<Session> tempSessions = [];
-      for (var jsonStr in jsonList) {
-        final decoded = jsonDecode(jsonStr);
-        if (decoded != null && decoded is Map<String, dynamic>) {
-          tempSessions.add(Session.fromJson(decoded));
-        }
-      }
-
-      if (isStudent) {
-        studentSessions = tempSessions;
-      } else {
-        tutorSessions = tempSessions;
-      }
-    } catch (e) {
-      print("Error procesando caché: $e");
-      if (isStudent)
-        studentSessions = [];
-      else
-        tutorSessions = [];
-    }
-  }
-
   Future<void> loadPreviousSessions(String userId) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    if (ConnectionService().hasConnection) {
-      try {
-        final fetched = await repository.getPreviousSessions(userId);
-
-        previousSessions = fetched;
-
-        await saveSessionsCache('previous_sessions', previousSessions);
-      } catch (e) {
-        print("Error en servidor, cayendo a caché: $e");
-
-        await loadSessionsFromCache('previous_sessions', isStudent: true);
-
-        previousSessions = studentSessions;
-      }
-    } else {
-      await loadSessionsFromCache('previous_sessions', isStudent: true);
-
-      previousSessions = studentSessions;
-    }
-
-    isLoading = false;
-    notifyListeners();
+    previousSessions = await _loadSessions(
+      cacheKey: 'previous_$userId',
+      fetch: () => repository.getPreviousSessions(userId),
+      current: previousSessions,
+    );
   }
 
   void listenToFCM() {
